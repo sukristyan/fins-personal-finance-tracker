@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { formatRupiah } from '#shared/money'
+import type { CategoryTotal } from '#shared/types'
+
+const props = defineProps<{ items: CategoryTotal[]; tone: 'income' | 'expense' }>()
+const max = computed(() => Math.max(1, ...props.items.map((c) => c.total)))
+const sum = computed(() => props.items.reduce((s, c) => s + c.total, 0))
+const share = (n: number) => `${((n / sum.value) * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}% dari total`
+</script>
+
+<template>
+  <ul v-if="items.length" class="flex flex-col gap-3">
+    <li v-for="c in items" :key="c.id" :title="share(c.total)">
+      <div class="mb-1 flex justify-between gap-3 text-sm">
+        <span class="truncate">{{ c.name }}</span><span class="shrink-0 font-semibold tabular-nums">{{ formatRupiah(c.total) }}</span>
+      </div>
+      <div class="h-2 rounded-r" :class="tone === 'income' ? 'bg-income' : 'bg-expense'" :style="{ width: `max(2px, ${(c.total / max) * 100}%)` }" />
+    </li>
+  </ul>
+  <p v-else class="text-sm text-muted">Belum ada {{ tone === 'income' ? 'pemasukan' : 'pengeluaran' }} di periode ini.</p>
+</template>

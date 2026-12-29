@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { ArrowLeftRight, ChartColumn, Gauge, HandCoins, LayoutDashboard, LogOut, Menu, Plus, Repeat, Settings, Tags, Target, Wallet } from 'lucide-vue-next'
+
+const user = useUser()
+const route = useRoute()
+const menu = ref(false)
+const nav = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/transaksi', label: 'Transaksi', icon: ArrowLeftRight },
+  { to: '/dompet', label: 'Dompet', icon: Wallet },
+  { to: '/budget', label: 'Budget', icon: Gauge },
+  { to: '/target', label: 'Target', icon: Target },
+  { to: '/utang', label: 'Utang & piutang', icon: HandCoins },
+  { to: '/berulang', label: 'Berulang', icon: Repeat },
+  { to: '/laporan', label: 'Laporan', icon: ChartColumn },
+  { to: '/kategori', label: 'Kategori', icon: Tags },
+  { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
+]
+const bottom = [nav[0]!, nav[1]!, nav[7]!]
+watch(() => route.fullPath, () => { menu.value = false })
+const leave = () => signOut().catch((e) => toast(errorMessage(e), true))
+</script>
+
+<template>
+  <div class="lg:grid lg:grid-cols-[15rem_1fr]">
+    <aside class="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line bg-surface p-4 lg:flex">
+      <NuxtLink to="/" class="mb-6 flex items-center gap-2 px-2 text-lg font-bold"><img src="/favicon.svg" alt="" class="size-7">Fins</NuxtLink>
+      <button class="btn btn-primary mb-4" @click="openTransaction()"><Plus class="size-4" />Catat transaksi</button>
+      <nav aria-label="Menu utama" class="flex flex-col gap-0.5">
+        <NuxtLink v-for="n in nav" :key="n.to" :to="n.to" class="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted hover:bg-sunken hover:text-ink" exact-active-class="bg-brand-soft! text-ink! font-semibold">
+          <component :is="n.icon" class="size-4.5" />{{ n.label }}
+        </NuxtLink>
+      </nav>
+      <div class="mt-auto flex items-center gap-2 pt-4 pl-3">
+        <span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ user?.name }}</span>
+        <button class="btn-icon" aria-label="Keluar" title="Keluar" @click="leave"><LogOut class="size-4.5" /></button>
+      </div>
+    </aside>
+
+    <main class="mx-auto w-full max-w-5xl min-w-0 px-4 pt-6 pb-28 lg:px-8 lg:pt-8 lg:pb-12"><slot /></main>
+
+    <nav aria-label="Menu bawah" class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <template v-for="(n, i) in bottom" :key="n.to">
+        <button v-if="i === 2" class="flex items-center justify-center" aria-label="Catat transaksi" @click="openTransaction()">
+          <span class="flex size-12 items-center justify-center rounded-full bg-brand text-brand-ink"><Plus class="size-6" /></span>
+        </button>
+        <NuxtLink :to="n.to" class="flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted" exact-active-class="text-brand! font-bold">
+          <component :is="n.icon" class="size-5" />{{ n.label }}
+        </NuxtLink>
+      </template>
+      <button class="flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted" @click="menu = true"><Menu class="size-5" />Lainnya</button>
+    </nav>
+
+    <AppModal v-model:open="menu" title="Menu">
+      <nav aria-label="Semua menu" class="grid grid-cols-2 gap-2">
+        <NuxtLink v-for="n in nav" :key="n.to" :to="n.to" class="btn justify-start!" @click="menu = false"><component :is="n.icon" class="size-4.5" />{{ n.label }}</NuxtLink>
+      </nav>
+      <button class="btn mt-4 w-full" @click="leave"><LogOut class="size-4" />Keluar</button>
+    </AppModal>
+    <TransactionForm />
+    <ConfirmDialog />
+    <AppToasts />
+  </div>
+</template>

@@ -1,0 +1,61 @@
+<script setup lang="ts">
+import { ChevronLeft, ChevronRight, Download, Plus } from 'lucide-vue-next'
+
+const route = useRoute()
+const search = ref('')
+const filter = reactive({ q: '', type: '', walletId: String(route.query.walletId ?? ''), categoryId: '', from: '', to: '' })
+const page = ref(1)
+const perPage = 20
+let timer: ReturnType<typeof setTimeout>
+watch(search, (v) => { clearTimeout(timer); timer = setTimeout(() => { filter.q = v }, 300) })
+onBeforeUnmount(() => clearTimeout(timer))
+watch(filter, () => { page.value = 1 }, { flush: 'sync' })
+
+const query = computed(() => Object.fromEntries(Object.entries(filter).filter(([, v]) => v)))
+const { data, status, refresh } = useFetch('/api/transactions', { lazy: true, query: computed(() => ({ ...query.value, page: page.value, perPage })) })
+const { data: wallets } = useFetch('/api/wallets', { lazy: true })
+const { data: categories } = useFetch('/api/categories', { lazy: true })
+const last = ref<typeof data.value>()
+watch(data, (v) => { if (v) last.value = v }, { immediate: true })
+const pages = computed(() => Math.max(1, Math.ceil((last.value?.total ?? 0) / perPage)))
+watch(pages, (n) => { if (page.value > n) page.value = n })
+const filtered = computed(() => Object.keys(query.value).length > 0)
+const exportUrl = computed(() => `/api/export?${new URLSearchParams(query.value)}`)
+function reset() {
+  search.value = ''
+  Object.assign(filter, { q: '', type: '', walletId: '', categoryId: '', from: '', to: '' })
+}
+</script>
+
+<template>
+  <div>
+    <PageHeader title="Transaksi">
+      <a class="btn" :href="exportUrl" download><Download class="size-4" />Ekspor CSV</a>
+      <button class="btn btn-primary" @click="openTransaction()"><Plus class="size-4" />Catat</button>
+    </PageHeader>
+    <div class="mb-4 grid grid-cols-2 gap-3 md:grid-cols-6">
+      <label class="field col-span-2 md:col-span-6"><span class="sr-only">Cari</span><input v-model="search" type="search" class="input" placeholder="Cari catatan atau kategori"></label>
+      <label class="field"><span class="text-xs text-muted">Tipe</span><select v-model="filter.type" class="input"><option value="">Semua</option><option v-for="(l, k) in txTypes" :key="k" :value="k">{{ l }}</option></select></label>
+      <label class="field"><span class="text-xs text-muted">Dompet</span><select v-model="filter.walletId" class="input"><option value="">Semua</option><option v-for="w in wallets" :key="w.id" :value="String(w.id)">{{ w.name }}</option></select></label>
+      <label class="field col-span-2 md:col-span-2"><span class="text-xs text-muted">Kategori</span><select v-model="filter.categoryId" class="input"><option value="">Semua</option><option v-for="c in categories" :key="c.id" :value="String(c.id)">{{ c.name }}</option></select></label>
+      <label class="field"><span class="text-xs text-muted">Dari</span><input v-model="filter.from" type="date" class="input" :max="filter.to || undefined"></label>
+      <label class="field"><span class="text-xs text-muted">Sampai</span><input v-model="filter.to" type="date" class="input" :min="filter.from || undefined"></label>
+    </div>
+    <DataState
+      :status="status" :has-data="!!last" :empty="!last?.total"
+      :empty-title="filtered ? 'Tidak ada yang cocok' : 'Belum ada transaksi'"
+      :empty-text="filtered ? 'Ubah atau hapus filter untuk melihat transaksi lain.' : 'Catat pemasukan, pengeluaran, atau transfer pertamamu.'" @retry="refresh()"
+    >
+      <template #action><button v-if="filtered" class="btn" @click="reset">Hapus filter</button><button v-else class="btn" @click="openTransaction()">Catat transaksi</button></template>
+      <div class="card overflow-hidden transition-opacity" :class="{ 'opacity-60': status === 'pending' }"><TransactionList :items="last!.items" /></div>
+      <div class="mt-3 flex items-center justify-between text-sm text-muted">
+        <span>{{ last!.total.toLocaleString('id-ID') }} transaksi</span>
+        <div v-if="pages > 1" class="flex items-center gap-1">
+          <button class="btn-icon" aria-label="Halaman sebelumnya" :disabled="page <= 1" @click="page--"><ChevronLeft class="size-5" /></button>
+          <span class="tabular-nums">{{ page }} / {{ pages }}</span>
+          <button class="btn-icon" aria-label="Halaman berikutnya" :disabled="page >= pages" @click="page++"><ChevronRight class="size-5" /></button>
+        </div>
+      </div>
+    </DataState>
+  </div>
+</template>
