@@ -91,3 +91,12 @@ test('pages redirect by session state', async () => {
   expect((await call(cookie, 'GET', '/login')).headers.get('location')).toBe('/')
   expect(await $fetch('/login')).toContain('Belum punya akun?')
 })
+
+test('the sidebar is open by default and stays collapsed once the user closes it', async () => {
+  const { cookie } = await account('f@x.id')
+  const open = (await call(cookie, 'GET', '/')).text
+  expect(open).toContain('aria-label="Ciutkan sidebar"')
+  const collapsed = (await call(`${cookie}; fins_sidebar=true`, 'GET', '/')).text
+  expect(collapsed).toContain('aria-label="Buka sidebar"')
+  expect(collapsed).toContain('title="Utang &amp; piutang"')
+})

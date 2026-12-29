@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ArrowLeftRight, ChartColumn, Gauge, HandCoins, LayoutDashboard, LogOut, Menu, Plus, Repeat, Settings, Tags, Target, Wallet } from 'lucide-vue-next'
+import { ArrowLeftRight, ChartColumn, Gauge, HandCoins, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Repeat, Settings, Tags, Target, Wallet } from 'lucide-vue-next'
 
 const user = useUser()
 const route = useRoute()
 const menu = ref(false)
+const { collapsed } = useSidebar()
 const nav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/transaksi', label: 'Transaksi', icon: ArrowLeftRight },
@@ -22,17 +23,22 @@ const leave = () => signOut().catch((e) => toast(errorMessage(e), true))
 </script>
 
 <template>
-  <div class="lg:grid lg:grid-cols-[15rem_1fr]">
-    <aside class="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line bg-surface p-4 lg:flex">
-      <NuxtLink to="/" class="mb-6 flex items-center gap-2 px-2 text-lg font-bold"><img src="/favicon.svg" alt="" class="size-7">Fins</NuxtLink>
-      <button class="btn btn-primary mb-4" @click="openTransaction()"><Plus class="size-4" />Catat transaksi</button>
+  <div class="lg:grid lg:transition-[grid-template-columns] lg:duration-200 motion-reduce:transition-none" :class="collapsed ? 'lg:grid-cols-[5rem_1fr]' : 'lg:grid-cols-[15rem_1fr]'">
+    <aside class="sticky top-0 hidden h-dvh flex-col overflow-x-hidden overflow-y-auto border-r border-line bg-surface p-4 lg:flex">
+      <div class="mb-6 flex items-center gap-2" :class="{ 'flex-col': collapsed }">
+        <NuxtLink to="/" class="flex min-w-0 flex-1 items-center gap-2 px-2 text-lg font-bold"><img src="/favicon.svg" alt="" class="size-7"><span :class="{ 'sr-only': collapsed }">Fins</span></NuxtLink>
+        <button class="btn-icon" :aria-label="collapsed ? 'Buka sidebar' : 'Ciutkan sidebar'" :title="collapsed ? 'Buka sidebar' : 'Ciutkan sidebar'" @click="collapsed = !collapsed">
+          <component :is="collapsed ? PanelLeftOpen : PanelLeftClose" class="size-4.5" />
+        </button>
+      </div>
+      <button class="btn btn-primary mb-4 whitespace-nowrap" :class="{ 'px-0!': collapsed }" :title="collapsed ? 'Catat transaksi' : undefined" @click="openTransaction()"><Plus class="size-4 shrink-0" /><span :class="{ 'sr-only': collapsed }">Catat transaksi</span></button>
       <nav aria-label="Menu utama" class="flex flex-col gap-0.5">
-        <NuxtLink v-for="n in nav" :key="n.to" :to="n.to" class="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted hover:bg-sunken hover:text-ink" exact-active-class="bg-brand-soft! text-ink! font-semibold">
-          <component :is="n.icon" class="size-4.5" />{{ n.label }}
+        <NuxtLink v-for="n in nav" :key="n.to" :to="n.to" :title="collapsed ? n.label : undefined" class="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted hover:bg-sunken hover:text-ink" :class="{ 'justify-center': collapsed }" exact-active-class="bg-brand-soft! text-ink! font-semibold">
+          <component :is="n.icon" class="size-4.5 shrink-0" /><span :class="{ 'sr-only': collapsed }">{{ n.label }}</span>
         </NuxtLink>
       </nav>
-      <div class="mt-auto flex items-center gap-2 pt-4 pl-3">
-        <span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ user?.name }}</span>
+      <div class="mt-auto flex items-center gap-2 pt-4" :class="collapsed ? 'justify-center' : 'pl-3'">
+        <span v-if="!collapsed" class="min-w-0 flex-1 truncate text-sm font-semibold">{{ user?.name }}</span>
         <button class="btn-icon" aria-label="Keluar" title="Keluar" @click="leave"><LogOut class="size-4.5" /></button>
       </div>
     </aside>
