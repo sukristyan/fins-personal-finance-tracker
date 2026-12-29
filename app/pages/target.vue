@@ -36,6 +36,11 @@ async function openEntries(g: Goal) {
   entryOpen.value = true
   try { entries.value = await $fetch<Entry[]>(`/api/goals/${g.id}/entries`) } catch (e) { error.value = errorMessage(e) }
 }
+async function removeEntry(e: Entry) {
+  const url = `/api/goals/${goal.value!.id}/entries/${e.id}`
+  entryOpen.value = false
+  await remove(url, 'catatan ini', `Setoran atau penarikan ${formatRupiah(e.amount)} akan dihapus dari target.`)
+}
 const saveEntry = () => run(async () => {
   await send('POST', `/api/goals/${goal.value!.id}/entries`, { amount: entry.out && entry.amount ? -entry.amount : entry.amount, date: entry.date })
   entryOpen.value = false
@@ -77,7 +82,7 @@ const saveEntry = () => run(async () => {
         <label class="field">Tanggal<input v-model="entry.date" type="date" class="input" required></label>
         <FormActions :busy="busy" :error="error" @cancel="entryOpen = false" />
       </form>
-      <EntryList title="Riwayat" :entries="entries" />
+      <EntryList title="Riwayat" :entries="entries" @remove="removeEntry" />
     </AppModal>
   </div>
 </template>

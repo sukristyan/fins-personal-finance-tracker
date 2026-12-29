@@ -33,7 +33,7 @@ const month = formatMonth(todayJakarta().slice(0, 7))
         </section>
 
         <section class="card min-w-0 p-5 lg:col-span-3"><h2 class="mb-4">6 bulan terakhir</h2><TrendChart :data="data.trend" /></section>
-        <section class="card min-w-0 p-5 lg:col-span-2"><h2 class="mb-4">Pengeluaran per kategori</h2><CategoryChart :items="data.byCategory.slice(0, 7)" tone="expense" /></section>
+        <section class="card min-w-0 p-5 lg:col-span-2"><h2 class="mb-4">Pengeluaran per kategori</h2><CategoryChart :items="data.byCategory" :limit="7" tone="expense" /></section>
 
         <section class="card min-w-0 overflow-hidden lg:col-span-5">
           <div class="flex items-center justify-between px-4 pt-4 pb-2"><h2>Transaksi terbaru</h2><NuxtLink to="/transaksi" class="link text-sm">Lihat semua</NuxtLink></div>

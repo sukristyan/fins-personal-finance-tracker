@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addGoalEntry, createGoal, listGoalEntries, listGoals, removeGoal, updateGoal } from '../../server/services/goals'
+import { addGoalEntry, createGoal, listGoalEntries, listGoals, removeGoal, removeGoalEntry, updateGoal } from '../../server/services/goals'
 import { expectStatus, setup } from './helpers'
 
 const input = { name: 'Laptop', targetAmount: 1000, deadline: null }
@@ -21,4 +21,15 @@ test('goals are private', () => {
   expectStatus(404, () => removeGoal(db, b.id, g.id))
   removeGoal(db, a.id, g.id)
   expect(listGoals(db, a.id)).toEqual([])
+})
+test('a mistaken entry can be removed unless savings would go negative', () => {
+  const { db, a, b } = setup()
+  const g = createGoal(db, a.id, input)
+  addGoalEntry(db, a.id, g.id, { amount: 600, date: '2027-01-01' })
+  addGoalEntry(db, a.id, g.id, { amount: -100, date: '2027-01-02' })
+  const [out, deposit] = listGoalEntries(db, a.id, g.id)
+  expectStatus(404, () => removeGoalEntry(db, b.id, g.id, out!.id))
+  expectStatus(422, () => removeGoalEntry(db, a.id, g.id, deposit!.id))
+  removeGoalEntry(db, a.id, g.id, out!.id)
+  expect(listGoals(db, a.id)[0]!.saved).toBe(600)
 })

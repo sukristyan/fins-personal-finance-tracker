@@ -42,6 +42,11 @@ async function openPay(d: Debt) {
   payOpen.value = true
   try { payments.value = await $fetch<Entry[]>(`/api/debts/${d.id}/payments`) } catch (e) { error.value = errorMessage(e) }
 }
+async function removePayment(e: Entry) {
+  const url = `/api/debts/${debt.value!.id}/payments/${e.id}`
+  payOpen.value = false
+  await remove(url, 'pembayaran ini', `${formatRupiah(e.amount)} akan kembali menjadi sisa utang.`)
+}
 const savePay = () => run(async () => {
   await send('POST', `/api/debts/${debt.value!.id}/payments`, pay)
   payOpen.value = false
@@ -92,7 +97,7 @@ const savePay = () => run(async () => {
         <label class="field">Tanggal<input v-model="pay.date" type="date" class="input" required></label>
         <FormActions :busy="busy" :error="error" @cancel="payOpen = false" />
       </form>
-      <EntryList title="Riwayat pembayaran" :entries="payments" />
+      <EntryList title="Riwayat pembayaran" :entries="payments" @remove="removePayment" />
     </AppModal>
   </div>
 </template>

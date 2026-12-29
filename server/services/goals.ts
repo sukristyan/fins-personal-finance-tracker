@@ -1,7 +1,7 @@
 import type { GoalEntryInput, GoalInput } from '#shared/schemas'
 import type { Entry, Goal } from '#shared/types'
 import type { Db } from '../db'
-import { AppError } from '../utils/errors'
+import { AppError, notFound } from '../utils/errors'
 import { assertOwned, removeOwned } from './common'
 
 export function listGoals(db: Db, userId: number): Goal[] {
@@ -35,4 +35,10 @@ export function addGoalEntry(db: Db, userId: number, id: number, input: GoalEntr
   if (get(db, userId, id).saved + input.amount < 0) throw new AppError(422, 'Penarikan melebihi tabungan yang terkumpul')
   db.prepare('INSERT INTO goal_entries (user_id, goal_id, amount, date) VALUES (?, ?, ?, ?)').run(userId, id, input.amount, input.date)
   return get(db, userId, id)
+}
+export function removeGoalEntry(db: Db, userId: number, id: number, entryId: number): void {
+  const entry = listGoalEntries(db, userId, id).find((e) => e.id === entryId)
+  if (!entry) throw notFound('Setoran')
+  if (get(db, userId, id).saved - entry.amount < 0) throw new AppError(422, 'Tidak bisa dihapus karena sebagian setoran ini sudah ditarik')
+  db.prepare('DELETE FROM goal_entries WHERE id = ? AND user_id = ?').run(entryId, userId)
 }

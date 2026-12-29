@@ -52,3 +52,8 @@ test('rejects wrong headers, empty files and too many rows', () => {
   const row = '2027-01-01,pengeluaran,1,Bank Uji,,Makan Uji,'
   expect(() => importCsv(db, a.id, [HEAD, ...Array(5001).fill(row)].join('\n'))).toThrow(/5\.000/)
 })
+test('rejects a note cut by an unquoted comma instead of dropping text', () => {
+  const { db, a } = setup()
+  expect(() => importCsv(db, a.id, `${HEAD}\n2027-01-01,pengeluaran,100,Bank Uji,,Makan Uji,Makan siang, kopi`)).toThrow(/Baris 2.*kutip/)
+  expect(importCsv(db, a.id, `${HEAD},\n2027-01-01,pengeluaran,100,Bank Uji,,Makan Uji,ok,,`.replace(`${HEAD},`, HEAD))).toEqual({ imported: 1 })
+})

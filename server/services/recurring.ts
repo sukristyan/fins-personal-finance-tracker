@@ -36,7 +36,9 @@ export function updateRecurring(db: Db, userId: number, id: number, input: Recur
   assertRefs(db, userId, input)
   const old = getRow(db, id)
   const sameDate = input.nextDate === old.nextDate
-  const anchor = sameDate ? old.anchorDay : dayOf(input.nextDate)
+  // Jangkar hanya bermakna untuk jadwal bulanan/tahunan; dari harian/mingguan ikuti tanggal berikutnya.
+  const anchored = old.frequency === 'monthly' || old.frequency === 'yearly'
+  const anchor = sameDate && anchored ? old.anchorDay : dayOf(input.nextDate)
   let next = input.nextDate
   // Masa jeda tidak ikut dicatat saat jadwal diaktifkan kembali.
   if (sameDate && input.active && !old.active) while (next < today) next = addPeriod(next, input.frequency, anchor)

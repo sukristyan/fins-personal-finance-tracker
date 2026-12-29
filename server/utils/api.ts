@@ -25,8 +25,8 @@ export const readValid = async <S extends z.ZodType>(event: H3Event, schema: S) 
 export const queryValid = <S extends z.ZodType>(event: H3Event, schema: S) =>
   parse(schema, Object.fromEntries(Object.entries(getQuery(event)).filter(([, v]) => v !== '')))
 
-export function routeId(event: H3Event): number {
-  const id = Number(getRouterParam(event, 'id'))
+export function routeId(event: H3Event, name = 'id'): number {
+  const id = Number(getRouterParam(event, name))
   if (!Number.isSafeInteger(id) || id < 1) throw new AppError(404, 'Data tidak ditemukan')
   return id
 }

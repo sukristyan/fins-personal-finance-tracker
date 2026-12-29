@@ -25,3 +25,7 @@ test('rejects dates that do not exist', () => {
   expect(isValidDate('2028-02-29')).toBe(true)
   expect(isValidDate('01/02/2027')).toBe(false)
 })
+test('rejects years far outside any real record', () => {
+  expect(isValidDate('9999-12-31')).toBe(false)
+  expect(isValidDate('0001-01-01')).toBe(false)
+})

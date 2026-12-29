@@ -70,3 +70,11 @@ test('an automatically recorded transaction can be moved onto another recorded d
   updateTransaction(f.db, f.a.id, t.id, { type: 'expense', amount: 100, date: '2027-01-31', note: '', walletId: f.a.bank, categoryId: f.a.food })
   expect(dates(f)).toEqual(['2027-01-31', '2027-01-31'])
 })
+test.each(['weekly', 'daily'] as const)('switching from %s to monthly follows the current next date', (frequency) => {
+  const f = fixture({ frequency })
+  runDue(f.db, '2027-01-31')
+  const nextDate = listRecurring(f.db, f.a.id)[0]!.nextDate
+  updateRecurring(f.db, f.a.id, f.r.id, { ...f.input, frequency: 'monthly', nextDate })
+  runDue(f.db, '2027-03-15')
+  expect(dates(f)).toEqual(['2027-01-31', nextDate, nextDate.replace('-02-', '-03-')])
+})

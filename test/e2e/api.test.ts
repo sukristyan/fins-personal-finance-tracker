@@ -52,7 +52,7 @@ test.each([
   ...resources.flatMap((r) => [['GET', `/api/${r}`], ['POST', `/api/${r}`], ['PUT', `/api/${r}/1`], ['DELETE', `/api/${r}/1`]]),
   ['GET', '/api/budgets?month=2027-01'], ['PUT', '/api/budgets'], ['DELETE', '/api/budgets/1'],
   ['GET', '/api/goals/1/entries'], ['POST', '/api/goals/1/entries'], ['GET', '/api/debts/1/payments'], ['POST', '/api/debts/1/payments'],
-  ['GET', '/api/dashboard'], ['GET', '/api/reports'], ['GET', '/api/export'], ['POST', '/api/import'],
+  ['DELETE', '/api/goals/1/entries/1'], ['DELETE', '/api/debts/1/payments/1'], ['GET', '/api/dashboard'], ['GET', '/api/reports'], ['GET', '/api/export'], ['POST', '/api/import'],
   ['GET', '/api/auth/me'], ['PUT', '/api/auth/profile'], ['PUT', '/api/auth/password'],
 ])('%s %s needs a session', async (method, path) => {
   expect((await call('', method!, path!, method === 'GET' ? undefined : {})).status).toBe(401)

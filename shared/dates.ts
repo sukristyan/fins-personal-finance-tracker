@@ -14,7 +14,7 @@ export function todayJakarta(now = new Date()): string {
 export function isValidDate(s: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
   const [y, m, d] = parts(s)
-  return m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m)
+  return y >= 1900 && y < 3000 && m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m)
 }
 
 export function monthRange(ym: string): { from: string; to: string } {

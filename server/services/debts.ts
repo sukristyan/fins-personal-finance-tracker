@@ -1,7 +1,7 @@
 import type { DebtInput, DebtPaymentInput } from '#shared/schemas'
 import type { Debt, Entry } from '#shared/types'
 import type { Db } from '../db'
-import { AppError } from '../utils/errors'
+import { AppError, notFound } from '../utils/errors'
 import { assertOwned, removeOwned } from './common'
 
 export function listDebts(db: Db, userId: number): Debt[] {
@@ -37,4 +37,9 @@ export function addDebtPayment(db: Db, userId: number, id: number, input: DebtPa
   if (input.amount > get(db, userId, id).remaining) throw new AppError(422, 'Pembayaran melebihi sisa utang')
   db.prepare('INSERT INTO debt_payments (user_id, debt_id, amount, date) VALUES (?, ?, ?, ?)').run(userId, id, input.amount, input.date)
   return get(db, userId, id)
+}
+export function removeDebtPayment(db: Db, userId: number, id: number, paymentId: number): void {
+  assertOwned(db, userId, 'debts', id)
+  const r = db.prepare('DELETE FROM debt_payments WHERE id = ? AND debt_id = ? AND user_id = ?').run(paymentId, id, userId)
+  if (!r.changes) throw notFound('Pembayaran')
 }

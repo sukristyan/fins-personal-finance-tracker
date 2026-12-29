@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addDebtPayment, createDebt, listDebtPayments, listDebts, removeDebt, updateDebt } from '../../server/services/debts'
+import { addDebtPayment, createDebt, listDebtPayments, listDebts, removeDebt, removeDebtPayment, updateDebt } from '../../server/services/debts'
 import { expectStatus, setup } from './helpers'
 
 const input = { kind: 'debt' as const, person: 'Ani', amount: 1000, dueDate: null, note: '' }
@@ -25,4 +25,15 @@ test('debts are private', () => {
   expectStatus(404, () => addDebtPayment(db, b.id, d.id, { amount: 1, date: '2027-01-01' }))
   expectStatus(404, () => listDebtPayments(db, b.id, d.id))
   expectStatus(404, () => removeDebt(db, b.id, d.id))
+})
+test('a mistaken payment can be removed, only by its owner', () => {
+  const { db, a, b } = setup()
+  const d = createDebt(db, a.id, input)
+  const other = createDebt(db, a.id, input)
+  addDebtPayment(db, a.id, d.id, { amount: 1000, date: '2027-01-01' })
+  const id = listDebtPayments(db, a.id, d.id)[0]!.id
+  expectStatus(404, () => removeDebtPayment(db, b.id, d.id, id))
+  expectStatus(404, () => removeDebtPayment(db, a.id, other.id, id))
+  removeDebtPayment(db, a.id, d.id, id)
+  expect(listDebts(db, a.id).find((x) => x.id === d.id)).toMatchObject({ remaining: 1000, settled: false })
 })

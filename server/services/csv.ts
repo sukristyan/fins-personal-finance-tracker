@@ -72,6 +72,7 @@ export function importCsv(db: Db, userId: number, text: string): { imported: num
   db.transaction(() => {
     for (const { cells, line } of filled) {
       const fail = (message: string): never => { throw new AppError(422, `Baris ${line}: ${message}`) }
+      if (cells.slice(COLUMNS.length).some((c) => c.trim())) fail('kolom berlebih. Beri tanda kutip pada teks yang berisi pemisah')
       const [date = '', label = '', amountText = '', from = '', to = '', cat = '', note = ''] = cells.map((c) => unescapeText(c.trim()))
       const type = typeByLabel.get(label.toLowerCase()) ?? fail('tipe harus pemasukan, pengeluaran, atau transfer')
       const amount = parseRupiah(amountText) ?? fail(`jumlah "${amountText}" tidak valid`)
