@@ -1,0 +1,97 @@
+const id = 'id INTEGER PRIMARY KEY'
+const owner = 'user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE'
+
+export const schema = `
+CREATE TABLE IF NOT EXISTS users (
+  ${id},
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  ${owner},
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS wallets (
+  ${id}, ${owner},
+  name TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('cash','bank','ewallet')),
+  initial_balance INTEGER NOT NULL DEFAULT 0,
+  archived INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (user_id, name)
+);
+CREATE TABLE IF NOT EXISTS categories (
+  ${id}, ${owner},
+  name TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('income','expense')),
+  color TEXT NOT NULL,
+  UNIQUE (user_id, type, name)
+);
+CREATE TABLE IF NOT EXISTS recurring (
+  ${id}, ${owner},
+  type TEXT NOT NULL CHECK (type IN ('income','expense')),
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  wallet_id INTEGER NOT NULL REFERENCES wallets(id) ON DELETE RESTRICT,
+  category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+  note TEXT NOT NULL DEFAULT '',
+  frequency TEXT NOT NULL CHECK (frequency IN ('daily','weekly','monthly','yearly')),
+  anchor_day INTEGER NOT NULL,
+  next_date TEXT NOT NULL,
+  end_date TEXT,
+  active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS transactions (
+  ${id}, ${owner},
+  type TEXT NOT NULL CHECK (type IN ('income','expense','transfer')),
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  date TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  wallet_id INTEGER NOT NULL REFERENCES wallets(id) ON DELETE RESTRICT,
+  to_wallet_id INTEGER REFERENCES wallets(id) ON DELETE RESTRICT,
+  category_id INTEGER REFERENCES categories(id) ON DELETE RESTRICT,
+  recurring_id INTEGER REFERENCES recurring(id) ON DELETE SET NULL,
+  UNIQUE (recurring_id, date),
+  CHECK ((type = 'transfer') = (to_wallet_id IS NOT NULL)),
+  CHECK ((type = 'transfer') = (category_id IS NULL)),
+  CHECK (to_wallet_id IS NULL OR to_wallet_id <> wallet_id)
+);
+CREATE INDEX IF NOT EXISTS tx_user_date ON transactions (user_id, date DESC, id DESC);
+CREATE INDEX IF NOT EXISTS tx_wallet ON transactions (wallet_id);
+CREATE INDEX IF NOT EXISTS tx_to_wallet ON transactions (to_wallet_id);
+CREATE INDEX IF NOT EXISTS tx_category ON transactions (category_id, date);
+CREATE TABLE IF NOT EXISTS budgets (
+  ${id}, ${owner},
+  category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+  month TEXT NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  UNIQUE (user_id, category_id, month)
+);
+CREATE TABLE IF NOT EXISTS goals (
+  ${id}, ${owner},
+  name TEXT NOT NULL,
+  target_amount INTEGER NOT NULL CHECK (target_amount > 0),
+  deadline TEXT
+);
+CREATE TABLE IF NOT EXISTS goal_entries (
+  ${id}, ${owner},
+  goal_id INTEGER NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+  amount INTEGER NOT NULL CHECK (amount <> 0),
+  date TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS debts (
+  ${id}, ${owner},
+  kind TEXT NOT NULL CHECK (kind IN ('debt','receivable')),
+  person TEXT NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  due_date TEXT,
+  note TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS debt_payments (
+  ${id}, ${owner},
+  debt_id INTEGER NOT NULL REFERENCES debts(id) ON DELETE CASCADE,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  date TEXT NOT NULL
+);
+`
