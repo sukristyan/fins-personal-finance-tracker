@@ -19,8 +19,7 @@ const valid = computed(() => !!range.from && !!range.to && range.from <= range.t
 const query = ref({ ...range })
 watch(range, () => { if (valid.value) query.value = { ...range } })
 const { data, error: loadError, status, refresh } = useFetch('/api/reports', { lazy: true, query })
-const last = ref<typeof data.value>()
-watch(data, (v) => { if (v) last.value = v }, { immediate: true })
+const last = useLatest(data)
 const exportUrl = computed(() => `/api/export?${new URLSearchParams(query.value)}`)
 const rangeError = computed(() => (!valid.value ? 'Tanggal awal harus sebelum tanggal akhir.' : loadError.value?.statusCode === 422 ? errorMessage(loadError.value) : ''))
 

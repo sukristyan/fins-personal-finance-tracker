@@ -50,7 +50,7 @@ const height = (n: number) => ({ height: `${(n / top.value) * 100}%`, minHeight:
       <template v-if="active !== null && data[active]">
         <strong class="text-ink">{{ formatMonth(data[active]!.month) }}</strong> · Masuk {{ formatRupiah(data[active]!.income) }} · Keluar {{ formatRupiah(data[active]!.expense) }}
       </template>
-      <template v-else>Arahkan ke batang untuk melihat rinciannya.</template>
+      <template v-else>Pilih salah satu bulan untuk melihat rinciannya.</template>
     </p>
     <details class="mt-2 text-sm">
       <summary class="cursor-pointer text-xs font-semibold text-muted">Lihat sebagai tabel</summary>
