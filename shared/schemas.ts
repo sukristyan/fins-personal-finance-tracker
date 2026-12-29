@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isValidDate } from './dates'
+import { addPeriod, isValidDate, todayJakarta } from './dates'
 import { MAX_AMOUNT } from './money'
 
 const id = (label: string) => z.number({ error: `${label} wajib dipilih` }).int().positive(`${label} wajib dipilih`)
@@ -81,7 +81,7 @@ export const recurringSchema = z.object({
   categoryId: id('Kategori'),
   note,
   frequency: z.enum(['daily', 'weekly', 'monthly', 'yearly'], { error: 'Frekuensi tidak valid' }),
-  nextDate: date,
+  nextDate: date.refine((d) => addPeriod(d, 'yearly', Number(d.slice(8))) >= todayJakarta(), 'Tanggal berikutnya paling lama 1 tahun yang lalu'),
   endDate: optionalDate,
   active: z.boolean().default(true),
 })

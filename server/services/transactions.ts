@@ -70,8 +70,10 @@ export function createTransaction(db: Db, userId: number, input: TransactionInpu
 
 export function updateTransaction(db: Db, userId: number, id: number, input: TransactionInput): Transaction {
   assertOwned(db, userId, 'transactions', id)
-  db.prepare(`UPDATE transactions SET type = ?, amount = ?, date = ?, note = ?, wallet_id = ?, to_wallet_id = ?, category_id = ?
-    WHERE id = ? AND user_id = ?`).run(...columns(db, userId, input), id, userId)
+  // Bila tanggalnya diubah, lepaskan dari jadwal agar tidak bentrok dengan catatan otomatis di tanggal itu.
+  db.prepare(`UPDATE transactions SET type = ?, amount = ?, date = ?, note = ?, wallet_id = ?, to_wallet_id = ?, category_id = ?,
+    recurring_id = CASE WHEN date = ? THEN recurring_id END
+    WHERE id = ? AND user_id = ?`).run(...columns(db, userId, input), input.date, id, userId)
   return get(db, id)
 }
 export const removeTransaction = (db: Db, userId: number, id: number) => removeOwned(db, userId, 'transactions', id)
