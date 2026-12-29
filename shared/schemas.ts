@@ -1,0 +1,104 @@
+import { z } from 'zod'
+import { isValidDate } from './dates'
+import { MAX_AMOUNT } from './money'
+
+const id = (label: string) => z.number({ error: `${label} wajib dipilih` }).int().positive(`${label} wajib dipilih`)
+const text = (label: string, max: number) =>
+  z.string({ error: `${label} wajib diisi` }).trim().min(1, `${label} wajib diisi`).max(max, `${label} maksimal ${max} karakter`)
+const note = z.string().trim().max(500, 'Catatan maksimal 500 karakter').default('')
+
+export const amount = z
+  .number({ error: 'Jumlah wajib diisi' })
+  .int('Jumlah harus bilangan bulat')
+  .positive('Jumlah harus lebih dari 0')
+  .max(MAX_AMOUNT, 'Jumlah terlalu besar')
+export const date = z.string({ error: 'Tanggal wajib diisi' }).refine(isValidDate, 'Tanggal tidak valid')
+export const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Bulan tidak valid')
+const optionalDate = date.nullish().transform((v) => v ?? null)
+const color = z.string().regex(/^#[0-9a-f]{6}$/i, 'Warna tidak valid')
+const flow = z.enum(['income', 'expense'], { error: 'Tipe tidak valid' })
+
+const email = z.string({ error: 'Email wajib diisi' }).trim().toLowerCase().max(254).pipe(z.email('Email tidak valid'))
+const newPassword = z.string({ error: 'Password wajib diisi' }).min(8, 'Password minimal 8 karakter').max(200, 'Password terlalu panjang')
+const anyPassword = z.string({ error: 'Password wajib diisi' }).min(1, 'Password wajib diisi').max(200, 'Password terlalu panjang')
+
+export const registerSchema = z.object({ name: text('Nama', 80), email, password: newPassword })
+export const loginSchema = z.object({ email, password: anyPassword })
+export const profileSchema = z.object({ name: text('Nama', 80), email })
+export const passwordSchema = z.object({ current: anyPassword, next: newPassword })
+
+export const walletSchema = z.object({
+  name: text('Nama dompet', 60),
+  type: z.enum(['cash', 'bank', 'ewallet'], { error: 'Jenis dompet tidak valid' }),
+  initialBalance: z.number({ error: 'Saldo awal wajib diisi' }).int().min(-MAX_AMOUNT).max(MAX_AMOUNT, 'Saldo awal terlalu besar'),
+  archived: z.boolean().default(false),
+})
+export const categorySchema = z.object({ name: text('Nama kategori', 60), type: flow, color })
+export const categoryUpdateSchema = categorySchema.omit({ type: true })
+
+const entry = { amount, date, note, walletId: id('Dompet') }
+export const transactionSchema = z.discriminatedUnion('type', [
+  z.object({ ...entry, type: z.literal('income'), categoryId: id('Kategori') }),
+  z.object({ ...entry, type: z.literal('expense'), categoryId: id('Kategori') }),
+  z.object({ ...entry, type: z.literal('transfer'), toWalletId: id('Dompet tujuan') }),
+], { error: 'Tipe transaksi tidak valid' })
+
+const queryId = z.coerce.number().int().positive().optional()
+export const transactionFilterSchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  type: z.enum(['income', 'expense', 'transfer']).optional(),
+  walletId: queryId,
+  categoryId: queryId,
+  from: date.optional(),
+  to: date.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  perPage: z.coerce.number().int().min(1).max(100).default(20),
+})
+export const rangeSchema = z
+  .object({ from: date, to: date })
+  .refine((r) => r.from <= r.to, 'Tanggal awal harus sebelum tanggal akhir')
+  .refine((r) => Number(r.to.slice(0, 4)) - Number(r.from.slice(0, 4)) <= 10, 'Rentang maksimal 10 tahun')
+export const monthQuerySchema = z.object({ month })
+
+export const budgetSchema = z.object({ categoryId: id('Kategori'), month, amount })
+export const goalSchema = z.object({ name: text('Nama target', 80), targetAmount: amount, deadline: optionalDate })
+export const goalEntrySchema = z.object({
+  amount: z.number({ error: 'Jumlah wajib diisi' }).int().min(-MAX_AMOUNT).max(MAX_AMOUNT, 'Jumlah terlalu besar').refine((n) => n !== 0, 'Jumlah tidak boleh 0'),
+  date,
+})
+export const debtSchema = z.object({
+  kind: z.enum(['debt', 'receivable'], { error: 'Jenis tidak valid' }),
+  person: text('Nama orang', 80),
+  amount,
+  dueDate: optionalDate,
+  note,
+})
+export const debtPaymentSchema = z.object({ amount, date })
+export const recurringSchema = z.object({
+  type: flow,
+  amount,
+  walletId: id('Dompet'),
+  categoryId: id('Kategori'),
+  note,
+  frequency: z.enum(['daily', 'weekly', 'monthly', 'yearly'], { error: 'Frekuensi tidak valid' }),
+  nextDate: date,
+  endDate: optionalDate,
+  active: z.boolean().default(true),
+})
+export const importSchema = z.object({ csv: z.string({ error: 'File CSV wajib dipilih' }).min(1, 'File CSV kosong').max(2_000_000, 'File maksimal 2 MB') })
+
+export type RegisterInput = z.output<typeof registerSchema>
+export type LoginInput = z.output<typeof loginSchema>
+export type ProfileInput = z.output<typeof profileSchema>
+export type PasswordInput = z.output<typeof passwordSchema>
+export type WalletInput = z.output<typeof walletSchema>
+export type CategoryInput = z.output<typeof categorySchema>
+export type CategoryUpdate = z.output<typeof categoryUpdateSchema>
+export type TransactionInput = z.output<typeof transactionSchema>
+export type TransactionFilter = Partial<z.output<typeof transactionFilterSchema>>
+export type BudgetInput = z.output<typeof budgetSchema>
+export type GoalInput = z.output<typeof goalSchema>
+export type GoalEntryInput = z.output<typeof goalEntrySchema>
+export type DebtInput = z.output<typeof debtSchema>
+export type DebtPaymentInput = z.output<typeof debtPaymentSchema>
+export type RecurringInput = z.output<typeof recurringSchema>

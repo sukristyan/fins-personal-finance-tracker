@@ -1,0 +1,34 @@
+import type { Frequency } from './dates'
+
+export type FlowType = 'income' | 'expense'
+export type TxType = FlowType | 'transfer'
+export interface User { id: number; name: string; email: string }
+export interface Wallet { id: number; name: string; type: 'cash' | 'bank' | 'ewallet'; initialBalance: number; archived: boolean; balance: number }
+export interface Category { id: number; name: string; type: FlowType; color: string }
+export interface Transaction {
+  id: number; type: TxType; amount: number; date: string; note: string
+  walletId: number; walletName: string
+  toWalletId: number | null; toWalletName: string | null
+  categoryId: number | null; categoryName: string | null; categoryColor: string | null
+}
+export interface Budget {
+  id: number; categoryId: number; categoryName: string; categoryColor: string; month: string
+  amount: number; spent: number; percent: number; status: 'ok' | 'warning' | 'over'
+}
+export interface Goal { id: number; name: string; targetAmount: number; deadline: string | null; saved: number; percent: number }
+export interface Entry { id: number; amount: number; date: string }
+export interface Debt {
+  id: number; kind: 'debt' | 'receivable'; person: string; amount: number; dueDate: string | null; note: string
+  paid: number; remaining: number; settled: boolean
+}
+export interface Recurring {
+  id: number; type: FlowType; amount: number; walletId: number; walletName: string; categoryId: number; categoryName: string
+  note: string; frequency: Frequency; nextDate: string; endDate: string | null; active: boolean
+}
+export interface CategoryTotal { id: number; name: string; color: string; type: FlowType; total: number }
+export interface MonthTotal { month: string; income: number; expense: number }
+export interface Report { income: number; expense: number; net: number; byCategory: CategoryTotal[]; byMonth: MonthTotal[] }
+export interface Dashboard {
+  totalBalance: number; month: { income: number; expense: number }; trend: MonthTotal[]
+  byCategory: CategoryTotal[]; recent: Transaction[]; budgetAlerts: Budget[]
+}
