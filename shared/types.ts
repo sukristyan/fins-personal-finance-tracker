@@ -1,4 +1,5 @@
 import type { Frequency } from './dates'
+import type { Installment } from './installments'
 
 export type FlowType = 'income' | 'expense'
 export type TxType = FlowType | 'transfer'
@@ -21,6 +22,7 @@ export interface Entry { id: number; amount: number; date: string }
 export interface Debt {
   id: number; kind: 'debt' | 'receivable'; person: string; amount: number; dueDate: string | null; note: string
   paid: number; remaining: number; settled: boolean
+  tenor: number; installments: Installment[]; nextDue: string | null
 }
 export interface Recurring {
   id: number; type: FlowType; amount: number; walletId: number; walletName: string; categoryId: number; categoryName: string

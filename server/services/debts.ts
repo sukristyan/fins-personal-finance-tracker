@@ -1,3 +1,4 @@
+import { installments } from '#shared/installments'
 import type { DebtInput, DebtPaymentInput } from '#shared/schemas'
 import type { Debt, Entry } from '#shared/types'
 import type { Db } from '../db'
@@ -6,24 +7,27 @@ import { assertOwned, removeOwned } from './common'
 
 export function listDebts(db: Db, userId: number): Debt[] {
   const rows = db.prepare(`
-    SELECT d.id, d.kind, d.person, d.amount, d.due_date AS dueDate, d.note,
+    SELECT d.id, d.kind, d.person, d.amount, d.due_date AS dueDate, d.tenor, d.note,
       coalesce((SELECT sum(amount) FROM debt_payments WHERE debt_id = d.id), 0) AS paid
-    FROM debts d WHERE d.user_id = ?
-    ORDER BY paid >= d.amount, d.due_date IS NULL, d.due_date, d.id`).all(userId) as Omit<Debt, 'remaining' | 'settled'>[]
-  return rows.map((d) => ({ ...d, remaining: d.amount - d.paid, settled: d.paid >= d.amount }))
+    FROM debts d WHERE d.user_id = ? ORDER BY d.id`).all(userId) as Omit<Debt, 'remaining' | 'settled' | 'installments' | 'nextDue'>[]
+  const order = (d: Debt) => (d.settled ? '2' : d.nextDue ? `0${d.nextDue}` : '1')
+  return rows.map((d) => {
+    const bills = installments(d)
+    return { ...d, remaining: d.amount - d.paid, settled: d.paid >= d.amount, installments: bills, nextDue: bills.find((i) => i.paid < i.amount)?.dueDate ?? null }
+  }).sort((a, b) => order(a).localeCompare(order(b)))
 }
 const get = (db: Db, userId: number, id: number) => listDebts(db, userId).find((d) => d.id === id)!
 
 export function createDebt(db: Db, userId: number, input: DebtInput): Debt {
-  const r = db.prepare('INSERT INTO debts (user_id, kind, person, amount, due_date, note) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(userId, input.kind, input.person, input.amount, input.dueDate, input.note)
+  const r = db.prepare('INSERT INTO debts (user_id, kind, person, amount, due_date, tenor, note) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(userId, input.kind, input.person, input.amount, input.dueDate, input.tenor, input.note)
   return get(db, userId, Number(r.lastInsertRowid))
 }
 export function updateDebt(db: Db, userId: number, id: number, input: DebtInput): Debt {
   assertOwned(db, userId, 'debts', id)
   if (input.amount < get(db, userId, id).paid) throw new AppError(422, 'Jumlah tidak boleh kurang dari yang sudah dibayar')
-  db.prepare('UPDATE debts SET kind = ?, person = ?, amount = ?, due_date = ?, note = ? WHERE id = ? AND user_id = ?')
-    .run(input.kind, input.person, input.amount, input.dueDate, input.note, id, userId)
+  db.prepare('UPDATE debts SET kind = ?, person = ?, amount = ?, due_date = ?, tenor = ?, note = ? WHERE id = ? AND user_id = ?')
+    .run(input.kind, input.person, input.amount, input.dueDate, input.tenor, input.note, id, userId)
   return get(db, userId, id)
 }
 export const removeDebt = (db: Db, userId: number, id: number) => removeOwned(db, userId, 'debts', id)

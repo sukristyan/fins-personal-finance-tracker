@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { todayJakarta } from '#shared/dates'
+import { MAX_TENOR } from '#shared/installments'
 import { MAX_AMOUNT, toRupiah, toSen } from '#shared/money'
 import {
   budgetSchema, categorySchema, date, debtPaymentSchema, debtSchema, goalEntrySchema, goalSchema, month,
@@ -108,7 +109,7 @@ export function createMcpServer(db: Db, user: User, canWrite: boolean): McpServe
   read('list_budgets', 'Budget per kategori beserta pemakaiannya.', { month: month.optional().describe('YYYY-MM, bawaan bulan ini') }, {},
     (a) => listBudgets(db, uid, a.month ?? todayJakarta().slice(0, 7)))
   read('list_goals', 'Target tabungan beserta jumlah terkumpul.', {}, {}, () => listGoals(db, uid))
-  read('list_debts', 'Utang (debt) dan piutang (receivable) beserta sisanya.', {}, {}, () => listDebts(db, uid))
+  read('list_debts', 'Utang (debt) dan piutang (receivable): sisa, tagihan berikutnya (nextDue), dan jadwal tagihan per bulan (installments).', {}, {}, () => listDebts(db, uid))
   read('list_recurring', 'Jadwal transaksi berulang.', {}, {}, () => listRecurring(db, uid))
   if (!canWrite) return server
 
@@ -151,8 +152,10 @@ export function createMcpServer(db: Db, user: User, canWrite: boolean): McpServe
     goal_id: id, amount: rupiah, date: date.optional(),
   }, adds, (a) => addGoalEntry(db, uid, a.goal_id, validate(goalEntrySchema, { amount: toSen(a.amount), date: a.date ?? todayJakarta() })))
   tool('add_debt', 'Catat utang (debt: pengguna berutang) atau piutang (receivable: orang lain berutang ke pengguna).', {
-    kind: z.enum(['debt', 'receivable']), person: z.string(), amount, due_date: date.optional(), note: note.optional(),
-  }, adds, (a) => createDebt(db, uid, validate(debtSchema, { kind: a.kind, person: a.person, amount: toSen(a.amount), dueDate: a.due_date, note: a.note })))
+    kind: z.enum(['debt', 'receivable']), person: z.string(), amount: amount.describe('Total seluruhnya, bukan per bulan'),
+    due_date: date.optional().describe('Jatuh tempo, atau tanggal tagihan pertama bila dicicil'),
+    tenor: z.number().int().min(1).max(MAX_TENOR).optional().describe('Jumlah bulan cicilan; bawaan 1 (dibayar sekali)'), note: note.optional(),
+  }, adds, (a) => createDebt(db, uid, validate(debtSchema, { kind: a.kind, person: a.person, amount: toSen(a.amount), dueDate: a.due_date, tenor: a.tenor, note: a.note })))
   tool('add_debt_payment', 'Catat pembayaran utang atau piutang. Tidak mengubah saldo dompet.', { debt_id: id, amount, date: date.optional() }, adds,
     (a) => addDebtPayment(db, uid, a.debt_id, validate(debtPaymentSchema, { amount: toSen(a.amount), date: a.date ?? todayJakarta() })))
   return server

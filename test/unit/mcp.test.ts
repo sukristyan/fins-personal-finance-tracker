@@ -120,7 +120,7 @@ test('never reaches another user\'s data', async () => {
   createWallet(db, a.id, { name: 'Rahasia', type: 'bank', initialBalance: 1 })
   const { transaction: { id } } = await ok('add_transaction', lunch)
   const goal = createGoal(db, a.id, { name: 'X', targetAmount: 10, deadline: null })
-  const debt = createDebt(db, a.id, { kind: 'debt', person: 'X', amount: 10, dueDate: null, note: '' })
+  const debt = createDebt(db, a.id, { kind: 'debt', person: 'X', amount: 10, dueDate: null, tenor: 1, note: '' })
   expect(await other.fail('add_transaction', { ...lunch, wallet: 'Rahasia' })).not.toContain('Tunai, Rahasia')
   await other.fail('update_transaction', { id, amount: 1 })
   await other.fail('delete_transaction', { id })
@@ -162,4 +162,12 @@ test('accepts decimals and reports every amount in rupiah', async () => {
   expect(await ok('add_goal_entry', { goal_id: goal.id, amount: 50.25 })).toMatchObject({ saved: 50.25, percent: 50 })
   const debt = await ok('add_debt', { kind: 'debt', person: 'B', amount: 80.75 })
   expect(await ok('add_debt_payment', { debt_id: debt.id, amount: 0.5 })).toMatchObject({ amount: 80.75, paid: 0.5, remaining: 80.25 })
+})
+
+test('records a debt with a tenor and lists its bills in rupiah', async () => {
+  const { ok, fail } = await connect()
+  expect(await fail('add_debt', { kind: 'debt', person: 'Bank', amount: 600_000, tenor: 6 })).toMatch(/[Tt]anggal tagihan pertama/)
+  const d = await ok('add_debt', { kind: 'debt', person: 'Bank', amount: 600_000, tenor: 6, due_date: '2027-01-10' })
+  expect(d).toMatchObject({ tenor: 6, nextDue: '2027-01-10' })
+  expect(d.installments[5]).toEqual({ number: 6, dueDate: '2027-06-10', amount: 100_000, paid: 0 })
 })

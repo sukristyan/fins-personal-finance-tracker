@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { addPeriod, isValidDate, todayJakarta } from './dates'
+import { MAX_TENOR } from './installments'
 import { MAX_AMOUNT } from './money'
 
 const id = (label: string) => z.number({ error: `${label} wajib dipilih` }).int().positive(`${label} wajib dipilih`)
@@ -71,8 +72,9 @@ export const debtSchema = z.object({
   person: text('Nama orang', 80),
   amount,
   dueDate: optionalDate,
+  tenor: z.number({ error: 'Tenor tidak valid' }).int('Tenor tidak valid').min(1, 'Tenor minimal 1 bulan').max(MAX_TENOR, `Tenor maksimal ${MAX_TENOR} bulan`).default(1),
   note,
-})
+}).refine((d) => d.tenor === 1 || d.dueDate, 'Tanggal tagihan pertama wajib diisi untuk tenor lebih dari 1 bulan')
 export const debtPaymentSchema = z.object({ amount, date })
 export const recurringSchema = z.object({
   type: flow,

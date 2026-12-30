@@ -9,6 +9,7 @@ const money = {
 const steps: { name: string; run: (db: Database.Database) => void }[] = [
   // Jumlah berubah dari rupiah bulat menjadi sen.
   { name: 'sen', run: (db) => { for (const [table, column] of Object.entries(money)) db.exec(`UPDATE ${table} SET ${column} = ${column} * 100`) } },
+  { name: 'tenor', run: (db) => db.exec('ALTER TABLE debts ADD COLUMN tenor INTEGER NOT NULL DEFAULT 1 CHECK (tenor > 0)') },
 ]
 
 export function migrate(db: Database.Database, backup: (name: string) => void): void {
