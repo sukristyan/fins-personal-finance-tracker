@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { addPeriod, isValidDate, todayJakarta } from './dates'
 import { MAX_TENOR } from './installments'
 import { MAX_AMOUNT } from './money'
+import { channelSpecs, MAX_RECIPIENTS, MAX_REMINDER_DAYS, parseRecipients, reminderKinds, unknownVariables, type ChannelType, type ReminderKind } from './notifications'
 
 const id = (label: string) => z.number({ error: `${label} wajib dipilih` }).int().positive(`${label} wajib dipilih`)
 const text = (label: string, max: number) =>
@@ -104,6 +105,36 @@ export const importSchema = z.object({ csv: z.string({ error: 'File CSV wajib di
 
 export const tokenSchema = z.object({ name: text('Nama token', 60), canWrite: z.boolean({ error: 'Hak akses wajib dipilih' }) })
 
+const keys = <K extends string>(o: Record<K, unknown>) => Object.keys(o) as [K, ...K[]]
+const channelFields = { name: text('Nama channel', 60), secret: z.string().trim().max(500).default(''), recipients: z.string().max(4000).default(''), active: z.boolean().default(true) }
+export const notifyChannelUpdateSchema = z.object(channelFields)
+export const notifyChannelSchema = z.object({ ...channelFields, type: z.enum(keys<ChannelType>(channelSpecs), { error: 'Jenis channel tidak valid' }) })
+  .transform((c, ctx) => {
+    const spec = channelSpecs[c.type]
+    const fail = (message: string) => ctx.addIssue({ code: 'custom', message })
+    if (spec.secret && !spec.secret.pattern.test(c.secret)) fail(c.secret ? `${spec.secret.label} tidak valid` : `${spec.secret.label} wajib diisi`)
+    const { list, invalid } = parseRecipients(c.type, c.recipients)
+    if (invalid.length) fail(`${spec.recipient!.label} tidak valid: ${invalid[0]!.slice(0, 40)}`)
+    else if (spec.recipient && !list.length) fail(`${spec.recipient.label} wajib diisi`)
+    else if (list.length > MAX_RECIPIENTS) fail(`Maksimal ${MAX_RECIPIENTS} penerima`)
+    return { ...c, secret: spec.secret ? c.secret : '', recipients: list.join('\n') }
+  })
+export const notifyRuleSchema = z.object({
+  kind: z.enum(keys<ReminderKind>(reminderKinds), { error: 'Jenis pengingat tidak valid' }),
+  days: z.array(z.number().int().min(0, 'Hari tidak valid').max(MAX_REMINDER_DAYS, `Maksimal ${MAX_REMINDER_DAYS} hari sebelumnya`), { error: 'Pilih minimal satu hari' })
+    .min(1, 'Pilih minimal satu hari').max(10, 'Maksimal 10 pilihan hari').transform((d) => [...new Set(d)].sort((a, b) => b - a)),
+  hour: z.number({ error: 'Jam wajib dipilih' }).int().min(0).max(23),
+  channelIds: z.array(id('Channel'), { error: 'Pilih minimal satu channel' }).min(1, 'Pilih minimal satu channel').max(20).transform((c) => [...new Set(c)]),
+  template: z.string().trim().max(1000, 'Teks maksimal 1.000 karakter').refine((t) => !t || t.length >= 3, 'Teks minimal 3 karakter').default(''),
+  active: z.boolean().default(true),
+}).superRefine((r, ctx) => {
+  const [unknown] = unknownVariables(r.kind, r.template)
+  if (unknown) ctx.addIssue({ code: 'custom', message: `${unknown} tidak bisa dipakai untuk ${reminderKinds[r.kind]}` })
+})
+
+export type NotifyChannelInput = z.output<typeof notifyChannelSchema>
+export type NotifyChannelUpdate = z.output<typeof notifyChannelUpdateSchema>
+export type NotifyRuleInput = z.output<typeof notifyRuleSchema>
 export type RegisterInput = z.output<typeof registerSchema>
 export type LoginInput = z.output<typeof loginSchema>
 export type ProfileInput = z.output<typeof profileSchema>

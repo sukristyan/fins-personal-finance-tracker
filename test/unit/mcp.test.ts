@@ -4,6 +4,7 @@ import { expect, test } from 'vitest'
 import { todayJakarta } from '../../shared/dates'
 import { createDebt } from '../../server/services/debts'
 import { createGoal } from '../../server/services/goals'
+import { createChannel } from '../../server/services/notifications'
 import { listTransactions } from '../../server/services/transactions'
 import { createWallet, listWallets, updateWallet } from '../../server/services/wallets'
 import { createMcpServer } from '../../server/services/mcp'
@@ -134,7 +135,7 @@ test('never reaches another user\'s data', async () => {
 test('a read-only token is not offered any tool that writes', async () => {
   const { client, fail } = await connect(false)
   const { tools } = await client.listTools()
-  expect(tools.map((t) => t.name).sort()).toEqual(['export_csv', 'get_report', 'get_summary', 'list_budgets', 'list_categories', 'list_debts', 'list_entries', 'list_goals', 'list_investments', 'list_recurring', 'list_transactions', 'list_wallets'])
+  expect(tools.map((t) => t.name).sort()).toEqual(['export_csv', 'get_report', 'get_summary', 'list_budgets', 'list_categories', 'list_debts', 'list_entries', 'list_goals', 'list_investments', 'list_recurring', 'list_reminders', 'list_transactions', 'list_wallets'])
   expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true)
   await fail('add_transaction', lunch)
 })
@@ -277,4 +278,20 @@ test('new tools never reach another user\'s data', async () => {
     expect(await other.fail('delete_item', { kind, id })).toMatch(/tidak ditemukan/)
     expect(await other.fail(`update_${kind}`, { id, note: 'x' })).toMatch(/tidak ditemukan/)
   }
+})
+
+test('reminders can be listed, added, changed and deleted, but channel secrets stay in the app', async () => {
+  const { db, a, client, ok, fail, other } = await connect()
+  createChannel(db, a.id, { name: 'WA Keluarga', type: 'whatsapp', secret: 'kunci-perangkat', recipients: '6281234567890', active: true })
+  const made = await ok('add_reminder', { kind: 'debt', days: [7, 1], channels: ['wa keluarga'] })
+  expect(made).toMatchObject({ kind: 'debt', days: [7, 1], hour: 8, channels: ['WA Keluarga'], active: true })
+  expect(await ok('update_reminder', { id: made.id, days: [3], template: 'Bayar {nama}!' })).toMatchObject({ days: [3], hour: 8, template: 'Bayar {nama}!' })
+  const list = await ok('list_reminders')
+  expect(list.reminders).toHaveLength(1)
+  expect(JSON.stringify(list)).not.toContain('kunci-perangkat')
+  expect((await client.listTools()).tools.some((t) => /channel/.test(t.name))).toBe(false)
+  expect(await fail('add_reminder', { kind: 'bill', days: [1], channels: ['Telegram'] })).toMatch(/WA Keluarga/)
+  await other.fail('delete_item', { kind: 'reminder', id: made.id })
+  await ok('delete_item', { kind: 'reminder', id: made.id })
+  expect((await ok('list_reminders')).reminders).toEqual([])
 })

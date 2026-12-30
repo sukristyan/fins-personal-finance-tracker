@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeftRight, ChartColumn, Gauge, HandCoins, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Plus, Repeat, Settings, Tags, Target, TrendingUp, Wallet } from 'lucide-vue-next'
+import { ArrowLeftRight, Bell, ChartColumn, Gauge, HandCoins, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Plus, Repeat, Settings, Tags, Target, TrendingUp, Wallet } from 'lucide-vue-next'
 
 const route = useRoute()
 const menu = ref(false)
@@ -17,6 +17,7 @@ const nav = [
   { to: '/berulang', label: 'Berulang', icon: Repeat },
   { to: '/laporan', label: 'Laporan', icon: ChartColumn },
   { to: '/kategori', label: 'Kategori', icon: Tags },
+  { to: '/notifikasi', label: 'Notifikasi', icon: Bell },
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
 ]
 // Di HP tiap halaman hanya punya satu tempat: bilah bawah, lembar "Lainnya", atau menu akun (Pengaturan).

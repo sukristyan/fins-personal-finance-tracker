@@ -121,4 +121,38 @@ CREATE TABLE IF NOT EXISTS investment_entries (
   amount INTEGER NOT NULL CHECK (amount >= 0),
   date TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS notify_channels (
+  ${id}, ${owner},
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  secret TEXT NOT NULL,
+  recipients TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS notify_rules (
+  ${id}, ${owner},
+  kind TEXT NOT NULL,
+  days TEXT NOT NULL,
+  hour INTEGER NOT NULL,
+  template TEXT NOT NULL DEFAULT '',
+  active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS notify_rule_channels (
+  rule_id INTEGER NOT NULL REFERENCES notify_rules(id) ON DELETE CASCADE,
+  channel_id INTEGER NOT NULL REFERENCES notify_channels(id) ON DELETE CASCADE,
+  PRIMARY KEY (rule_id, channel_id)
+);
+CREATE TABLE IF NOT EXISTS notify_log (
+  ${id}, ${owner},
+  rule_id INTEGER NOT NULL REFERENCES notify_rules(id) ON DELETE CASCADE,
+  channel_id INTEGER NOT NULL REFERENCES notify_channels(id) ON DELETE CASCADE,
+  recipient TEXT NOT NULL,
+  event TEXT NOT NULL,
+  title TEXT NOT NULL,
+  ok INTEGER NOT NULL,
+  error TEXT NOT NULL,
+  attempts INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  UNIQUE (rule_id, channel_id, recipient, event)
+);
 `

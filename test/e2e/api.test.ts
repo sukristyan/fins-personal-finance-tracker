@@ -92,6 +92,7 @@ test.each([
   ['DELETE', '/api/goals/1/entries/1'], ['DELETE', '/api/debts/1/payments/1'], ['GET', '/api/dashboard'], ['GET', '/api/reports'], ['GET', '/api/export'], ['POST', '/api/import'],
   ['GET', '/api/auth/me'], ['GET', '/api/tokens'], ['POST', '/api/tokens'], ['DELETE', '/api/tokens/1'], ['POST', '/api/mcp'], ['PUT', '/api/auth/profile'], ['PUT', '/api/auth/password'],
   ['GET', '/api/auth/avatar'], ['PUT', '/api/auth/avatar'], ['DELETE', '/api/auth/avatar'],
+  ['GET', '/api/notifications'], ...['channels', 'rules'].flatMap((r) => [['POST', `/api/notifications/${r}`], ['PUT', `/api/notifications/${r}/1`], ['DELETE', `/api/notifications/${r}/1`]]), ['POST', '/api/notifications/channels/1/test'],
 ])('%s %s needs a session', async (method, path) => {
   expect((await call('', method!, path!, method === 'GET' ? undefined : {})).status).toBe(401)
 })
@@ -212,4 +213,18 @@ test('on small screens every page is reachable from exactly one place', async ()
   // Dompet ada di dalam "Lainnya", jadi tab itulah yang ditandai aktif.
   expect(bottom).toMatch(/aria-current="true"[^>]*>(?:(?!<\/button>).)*Lainnya/s)
   expect(html).toContain('aria-label="Ganti tema"')
+})
+
+test('a reminder is set up in the app and its page shows it without the secret', async () => {
+  const { cookie } = await account('notif@x.id')
+  const channel = await call(cookie, 'POST', '/api/notifications/channels', { name: 'WA Rumah', type: 'whatsapp', secret: 'kunci-rahasia', recipients: '081234567890\n081311112222' })
+  expect(channel.status).toBe(200)
+  expect(channel.text).not.toContain('kunci-rahasia')
+  const channelIds = [channel.json().id]
+  expect((await call(cookie, 'POST', '/api/notifications/rules', { kind: 'debt', days: [3, 1], hour: 8, channelIds })).status).toBe(200)
+  const wrong = await call(cookie, 'POST', '/api/notifications/rules', { kind: 'debt', days: [], hour: 8, channelIds })
+  expect([wrong.status, wrong.json().message]).toEqual([422, 'Pilih minimal satu hari'])
+  const html = (await call(cookie, 'GET', '/notifikasi')).text
+  expect(html).toContain('WA Rumah')
+  expect(html).not.toContain('kunci-rahasia')
 })

@@ -32,6 +32,7 @@ const pages: Record<string, () => [string, Query?][]> = {
   '/investasi': () => [['/api/investments']],
   '/utang': () => [['/api/debts']],
   '/berulang': () => [['/api/recurring'], ['/api/wallets'], ['/api/categories']],
+  '/notifikasi': () => [['/api/notifications']],
   '/kategori': () => [['/api/categories']],
 }
 const loading = new Set<string>()

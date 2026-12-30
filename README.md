@@ -51,6 +51,19 @@ tanggal,tipe,jumlah,dompet,dompet_tujuan,kategori,catatan
 - Maksimal 5.000 baris. Jika satu baris salah, tidak ada yang disimpan.
 - Teks berawalan `=`, `+`, `-`, atau `@` diekspor dengan awalan `'` agar tidak dijalankan sebagai rumus.
 
+## Notifikasi
+
+Pengingat jatuh tempo diatur di halaman **Notifikasi**: utang, piutang, tagihan berulang, dan pemasukan berulang, dengan jumlah hari, jam (WIB), dan teks yang bebas. Aplikasi mengecek tiap menit; pesan yang gagal dicoba lagi sampai 5 kali di hari yang sama.
+
+| Channel | Yang diisi |
+| --- | --- |
+| WhatsApp | API key perangkat [Wangsaf](https://docs.wangsaf.com), nomor atau ID grup (satu per baris) |
+| Telegram | Token bot, chat ID (satu per baris) |
+| Slack, Discord, Google Chat | Webhook URL |
+| ntfy | Nama topik (satu per baris) |
+
+API key, token, dan webhook tersimpan di `data/fins.db` tanpa enkripsi karena harus bisa dipakai lagi untuk mengirim. Nilainya tidak pernah ditampilkan kembali di aplikasi maupun MCP. Jaga file database dan cadangannya.
+
 ## Agen AI (MCP)
 
 Fins punya server MCP di `/api/mcp` (Streamable HTTP, token Bearer). Buat atau cabut token di **Pengaturan > Akses agen AI**.
@@ -76,7 +89,7 @@ mcp_servers:
       Authorization: "Bearer ${MCP_FINS_API_KEY}"
 ```
 
-Semua data keuangan bisa dibaca, dicatat, diubah, dan dihapus lewat MCP. Akun, password, dan token hanya bisa diatur di aplikasi.
+Semua data keuangan bisa dibaca, dicatat, diubah, dan dihapus lewat MCP. Akun, password, token, dan channel notifikasi hanya bisa diatur di aplikasi.
 
 Token "Hanya baca" tidak mendapat alat untuk mencatat atau menghapus. Pakai HTTPS jika Hermes dan Fins tidak berada di mesin yang sama.
 

@@ -126,6 +126,9 @@
   }
   /* Garis fokus menempel di tepi kolom supaya tidak menimpa label di atasnya. */
   .input:focus-visible { @apply border-brand; outline-offset: -2px; }
+  /* Safari iOS memaksa kolom tanggal bawaannya memakai box-sizing content-box, sehingga melebar menabrak kolom sebelahnya. */
+  input[type="date"].input { -webkit-appearance: none; appearance: none; max-width: 100%; }
+  input[type="date"].input::-webkit-date-and-time-value { text-align: left; }
   select.input {
     appearance: none; padding-right: 2.5rem; text-overflow: ellipsis;
     background: var(--c-surface) no-repeat right 0.75rem center / 1rem;
@@ -145,6 +148,10 @@
   .seg > button[aria-pressed="true"] { @apply text-ink; }
 
   .tab { @apply flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted transition active:scale-90; }
+
+  .chip { @apply inline-flex min-h-11 max-w-full items-center rounded-lg border border-line bg-surface px-3 text-left text-sm font-medium wrap-anywhere transition duration-150 hover:bg-sunken active:scale-95; }
+  .chip[aria-pressed="true"] { @apply border-brand bg-brand-soft font-semibold; }
+  .chip-small { @apply min-h-9 px-2.5 text-xs; }
 
   .link {
     @apply font-semibold text-brand; text-decoration: underline 1px transparent; text-underline-offset: 0.3em; text-decoration-skip-ink: auto;

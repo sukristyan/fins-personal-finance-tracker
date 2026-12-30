@@ -11,6 +11,12 @@ export function todayJakarta(now = new Date()): string {
   return `${p.year}-${p.month}-${p.day}`
 }
 
+export const hourJakarta = (now = new Date()) => (now.getUTCHours() + 7) % 24
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = parts(date)
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+}
+
 export function isValidDate(s: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
   const [y, m, d] = parts(s)
@@ -30,9 +36,8 @@ export function shiftMonth(ym: string, by: number): string {
 
 /** anchorDay menjaga jadwal tanggal 31 kembali ke 31 setelah melewati bulan pendek. */
 export function addPeriod(date: string, freq: Frequency, anchorDay: number): string {
-  const [y, m, d] = parts(date)
   if (freq === 'daily' || freq === 'weekly') {
-    return new Date(Date.UTC(y, m - 1, d + (freq === 'daily' ? 1 : 7))).toISOString().slice(0, 10)
+    return addDays(date, freq === 'daily' ? 1 : 7)
   }
   const ym = shiftMonth(date.slice(0, 7), freq === 'monthly' ? 1 : 12)
   const [ny, nm] = ym.split('-').map(Number) as [number, number]

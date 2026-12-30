@@ -1,7 +1,7 @@
 ---
 name: fins
-description: Mencatat dan membaca keuangan pribadi di aplikasi Fins lewat MCP. Pakai saat pengguna menyebut pengeluaran, pemasukan, transfer, saldo dompet, budget, target tabungan, investasi, utang/piutang, transaksi berulang/langganan, laporan keuangan, impor/ekspor CSV, atau mengirim foto struk untuk dicatat.
-version: 1.1.0
+description: Mencatat dan membaca keuangan pribadi di aplikasi Fins lewat MCP. Pakai saat pengguna menyebut pengeluaran, pemasukan, transfer, saldo dompet, budget, target tabungan, investasi, utang/piutang, transaksi berulang/langganan, pengingat jatuh tempo, laporan keuangan, impor/ekspor CSV, atau mengirim foto struk untuk dicatat.
+version: 1.2.0
 metadata:
   hermes:
     tags: [keuangan, finance, mcp]
@@ -43,6 +43,12 @@ Pindah uang antar dompet, tarik tunai, dan isi saldo e-wallet adalah `transfer`,
 - Jika `next_date` hari ini atau sudah lewat, transaksinya langsung dicatat; sebutkan `recorded` ke pengguna. Tanyakan dulu bila bulan ini mungkin sudah dicatat.
 - Berhenti sementara: `update_recurring` dengan `active: false`. Transfer tidak bisa dijadwalkan.
 
+**Pengingat jatuh tempo**
+
+- `list_reminders` menampilkan pengingat, channel, dan riwayat kirimnya. `add_reminder` memakai nama channel dari sana, dan `days` berarti berapa hari sebelum jatuh tempo (0 = hari H).
+- Channel (nomor WhatsApp, token, webhook) hanya bisa dibuat pengguna di halaman Notifikasi. Jangan minta API key atau token lewat chat.
+- Pengingat terkirim ke orang sungguhan. Sebutkan jenis, hari, jam, dan channel-nya, lalu tunggu persetujuan sebelum membuat atau mengubahnya.
+
 **Banyak transaksi sekaligus**
 
 - `import_csv` untuk daftar panjang seperti mutasi rekening. Tunjukkan ringkasan jumlah baris dan totalnya, lalu tunggu persetujuan. Cek duplikat dulu, karena impor ulang tercatat dua kali.
@@ -55,7 +61,7 @@ Pindah uang antar dompet, tarik tunai, dan isi saldo e-wallet adalah `transfer`,
 **Mengubah dan menghapus**
 
 - Cari dulu id-nya dengan `list_transactions`. Jika ada beberapa yang cocok, tanyakan yang mana.
-- Selain transaksi: ambil id dari `list_*`, lalu pakai `update_wallet`, `update_category`, `update_goal`, `update_debt`, `update_investment`, atau `update_recurring`. Isi hanya kolom yang berubah. Budget diubah dengan `set_budget`.
+- Selain transaksi: ambil id dari `list_*`, lalu pakai `update_wallet`, `update_category`, `update_goal`, `update_debt`, `update_investment`, `update_recurring`, atau `update_reminder`. Isi hanya kolom yang berubah. Budget diubah dengan `set_budget`.
 - Untuk membetulkan setoran atau pembayaran, lihat `list_entries`, hapus yang salah dengan `delete_entry`, lalu catat ulang.
 - Sebelum `delete_transaction`, `delete_item`, atau `delete_entry`, sebutkan apa yang akan dihapus dan tunggu persetujuan. Penghapusan tidak bisa dibatalkan.
 - `add_wallet` dan `add_category` hanya bila pengguna memintanya atau setuju.

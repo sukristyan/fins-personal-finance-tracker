@@ -5,10 +5,10 @@ import { MAX_TENOR } from '#shared/installments'
 import { MAX_AMOUNT, toRupiah, toSen } from '#shared/money'
 import {
   budgetSchema, categorySchema, categoryUpdateSchema, date, debtPaymentSchema, debtSchema, goalEntrySchema, goalSchema, importSchema,
-  investmentCreateSchema, investmentEntrySchema, investmentSchema, month,
+  investmentCreateSchema, investmentEntrySchema, investmentSchema, month, notifyRuleSchema,
   rangeSchema, recurringSchema, transactionFilterSchema, transactionSchema, walletSchema,
 } from '#shared/schemas'
-import type { FlowType, Transaction, User } from '#shared/types'
+import type { FlowType, NotifyRule, Transaction, User } from '#shared/types'
 import type { Db } from '../db'
 import { AppError, notFound, validate } from '../utils/errors'
 import { getBudget, listBudgets, removeBudget, upsertBudget } from './budgets'
@@ -19,6 +19,7 @@ import { addGoalEntry, createGoal, listGoalEntries, listGoals, removeGoal, remov
 import {
   addInvestmentEntry, createInvestment, listInvestmentEntries, listInvestments, removeInvestment, removeInvestmentEntry, updateInvestment,
 } from './investments'
+import { createRule, listNotifications, removeRule, updateRule } from './notifications'
 import { createRecurring, listRecurring, removeRecurring, runDue, updateRecurring } from './recurring'
 import { getDashboard, getReport } from './reports'
 import { createTransaction, getTransaction, listTransactions, removeTransaction, updateTransaction } from './transactions'
@@ -128,6 +129,12 @@ export function createMcpServer(db: Db, user: User, canWrite: boolean): McpServe
   read('list_debts', 'Utang (debt) dan piutang (receivable): sisa, tagihan berikutnya (nextDue), dan jadwal tagihan per bulan (installments).', {}, {}, () => listDebts(db, uid))
   read('list_investments', 'Tabungan dan investasi di aplikasi lain, terpisah dari dompet: nilai terkini, total disetor dan ditarik, serta untung/rugi (gain).', {}, {}, () => listInvestments(db, uid))
   read('list_recurring', 'Jadwal transaksi berulang.', {}, {}, () => listRecurring(db, uid))
+  const channels = () => listNotifications(db, uid).channels
+  const reminder = ({ channelIds, ...r }: NotifyRule) => ({ ...r, channels: channels().filter((c) => channelIds.includes(c.id)).map((c) => c.name) })
+  read('list_reminders', 'Pengingat jatuh tempo, channel yang tersedia (WhatsApp, Telegram, Slack, dan lain-lain), dan riwayat pengiriman terakhir. template kosong berarti memakai teks bawaan.', {}, {}, () => {
+    const { rules, log } = listNotifications(db, uid)
+    return { reminders: rules.map(reminder), channels: channels().map(({ name, type, active }) => ({ name, type, active })), history: log }
+  })
   const history = {
     goal: { list: listGoalEntries, remove: removeGoalEntry },
     debt: { list: listDebtPayments, remove: removeDebtPayment },
@@ -256,6 +263,25 @@ export function createMcpServer(db: Db, user: User, canWrite: boolean): McpServe
     return updateInvestment(db, uid, a.id, validate(investmentSchema, { name: a.name ?? old.name, platform: a.platform ?? old.platform, kind: a.kind ?? old.kind, note: keep(a.note, old.note) }))
   })
 
+  const reminderFields = {
+    hour: z.number().int().min(0).max(23).optional().describe('Jam kirim WIB, bawaan 8'),
+    template: z.string().optional().describe('Teks pesan. Variabel: {nama} {jumlah} {tanggal} {hari} {catatan}; untuk debt/receivable juga {cicilan} {sisa}; untuk bill/income juga {dompet} {kategori}. Kosong berarti teks bawaan.'),
+    active: z.boolean().optional(),
+  }
+  const reminderDays = z.array(z.number().int()).describe('Berapa hari sebelum jatuh tempo, misalnya [3, 1, 0]; 0 berarti hari H')
+  const channelNames = z.array(z.string()).describe('Nama channel dari list_reminders')
+  const channelIds = (names: string[]) => names.map((name) => pick('Channel', channels(), name).id)
+  tool('add_reminder', 'Buat pengingat jatuh tempo yang dikirim otomatis. Channel-nya harus sudah dibuat pengguna di aplikasi Fins.', {
+    kind: notifyRuleSchema.shape.kind.describe('debt: utang, receivable: piutang, bill: pengeluaran berulang, income: pemasukan berulang'), days: reminderDays, channels: channelNames, ...reminderFields,
+  }, adds, (a) => reminder(createRule(db, uid, validate(notifyRuleSchema, { kind: a.kind, days: a.days, hour: a.hour ?? 8, template: a.template, active: a.active, channelIds: channelIds(a.channels) }))))
+  tool('update_reminder', `Ubah pengingat; active: false menghentikannya sementara. ${partial}`, { id, days: reminderDays.optional(), channels: channelNames.optional(), ...reminderFields }, changes, (a) => {
+    const old = byId('Pengingat', listNotifications(db, uid).rules, a.id)
+    return reminder(updateRule(db, uid, a.id, validate(notifyRuleSchema, {
+      kind: old.kind, days: a.days ?? old.days, hour: a.hour ?? old.hour, template: keep(a.template, old.template), active: a.active ?? old.active,
+      channelIds: a.channels === undefined ? old.channelIds : channelIds(a.channels),
+    })))
+  })
+
   const items = {
     wallet: { what: 'Dompet', list: () => listWallets(db, uid), remove: removeWallet },
     category: { what: 'Kategori', list: () => listCategories(db, uid), remove: removeCategory },
@@ -264,9 +290,10 @@ export function createMcpServer(db: Db, user: User, canWrite: boolean): McpServe
     debt: { what: 'Catatan utang', list: () => listDebts(db, uid), remove: removeDebt },
     investment: { what: 'Investasi', list: () => listInvestments(db, uid), remove: removeInvestment },
     recurring: { what: 'Transaksi berulang', list: () => listRecurring(db, uid), remove: removeRecurring },
+    reminder: { what: 'Pengingat', list: () => listNotifications(db, uid).rules, remove: removeRule },
   }
-  tool('delete_item', 'Hapus satu dompet, kategori, budget, target, utang/piutang, investasi, atau jadwal berulang secara permanen, beserta riwayat di dalamnya. Menghapus kategori ikut menghapus budget-nya. Dompet dan kategori yang masih dipakai transaksi ditolak.', {
-    kind: z.enum(['wallet', 'category', 'budget', 'goal', 'debt', 'investment', 'recurring']), id,
+  tool('delete_item', 'Hapus satu dompet, kategori, budget, target, utang/piutang, investasi, jadwal berulang, atau pengingat secara permanen, beserta riwayat di dalamnya. Menghapus kategori ikut menghapus budget-nya. Dompet dan kategori yang masih dipakai transaksi ditolak.', {
+    kind: z.enum(['wallet', 'category', 'budget', 'goal', 'debt', 'investment', 'recurring', 'reminder']), id,
   }, { destructiveHint: true }, (a) => {
     const { what, list, remove } = items[a.kind]
     const deleted = byId<{ id: number }>(what, list(a.id), a.id)

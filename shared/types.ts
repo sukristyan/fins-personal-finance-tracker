@@ -1,5 +1,6 @@
 import type { Frequency } from './dates'
 import type { Installment } from './installments'
+import type { ChannelType, ReminderKind } from './notifications'
 
 export type FlowType = 'income' | 'expense'
 export type TxType = FlowType | 'transfer'
@@ -34,6 +35,10 @@ export interface Recurring {
   id: number; type: FlowType; amount: number; walletId: number; walletName: string; categoryId: number; categoryName: string
   note: string; frequency: Frequency; nextDate: string; endDate: string | null; active: boolean
 }
+export interface NotifyChannel { id: number; name: string; type: ChannelType; recipients: string; active: boolean; secretHint: string }
+export interface NotifyRule { id: number; kind: ReminderKind; days: number[]; hour: number; template: string; active: boolean; channelIds: number[] }
+export interface NotifyLog { id: number; title: string; channelName: string; recipient: string; ok: boolean; error: string; at: number }
+export interface NotifyOverview { channels: NotifyChannel[]; rules: NotifyRule[]; log: NotifyLog[] }
 export interface CategoryTotal { id: number; name: string; color: string; type: FlowType; total: number }
 export interface MonthTotal { month: string; income: number; expense: number }
 export interface Report { income: number; expense: number; net: number; byCategory: CategoryTotal[]; byMonth: MonthTotal[] }
