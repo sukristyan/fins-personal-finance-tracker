@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { Camera } from 'lucide-vue-next'
 import type { User } from '#shared/types'
 
 const user = useUser()
+const editAvatar = () => { useAvatarEditor().value = true }
 const { theme } = useTheme()
 const themes = { system: 'Ikuti sistem', light: 'Terang', dark: 'Gelap' } as const
 const profile = reactive({ name: user.value?.name ?? '', email: user.value?.email ?? '' })
@@ -31,6 +33,10 @@ const { error: passwordError, busy: passwordBusy } = w
       </section>
       <form class="card flex flex-col gap-4 p-5" method="post" @submit.prevent="saveProfile">
         <h2>Profil</h2>
+        <div class="flex items-center gap-4">
+          <UserAvatar v-if="user" :user="user" class="size-16 text-xl" />
+          <button type="button" class="btn" @click="editAvatar"><Camera class="size-4" />Ganti foto</button>
+        </div>
         <label class="field">Nama<input v-model="profile.name" class="input" autocomplete="name" maxlength="80" required></label>
         <label class="field">Email<input v-model="profile.email" class="input" type="email" autocomplete="email" required></label>
         <p v-if="profileError" role="alert" class="text-sm text-danger">{{ profileError }}</p>

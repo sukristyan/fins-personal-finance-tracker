@@ -91,6 +91,7 @@ test.each([
   ['GET', '/api/goals/1/entries'], ['GET', '/api/investments/1/entries'], ['POST', '/api/investments/1/entries'], ['DELETE', '/api/investments/1/entries/1'], ['POST', '/api/goals/1/entries'], ['GET', '/api/debts/1/payments'], ['POST', '/api/debts/1/payments'],
   ['DELETE', '/api/goals/1/entries/1'], ['DELETE', '/api/debts/1/payments/1'], ['GET', '/api/dashboard'], ['GET', '/api/reports'], ['GET', '/api/export'], ['POST', '/api/import'],
   ['GET', '/api/auth/me'], ['GET', '/api/tokens'], ['POST', '/api/tokens'], ['DELETE', '/api/tokens/1'], ['POST', '/api/mcp'], ['PUT', '/api/auth/profile'], ['PUT', '/api/auth/password'],
+  ['GET', '/api/auth/avatar'], ['PUT', '/api/auth/avatar'], ['DELETE', '/api/auth/avatar'],
 ])('%s %s needs a session', async (method, path) => {
   expect((await call('', method!, path!, method === 'GET' ? undefined : {})).status).toBe(401)
 })
@@ -158,4 +159,30 @@ test('the health check answers without a session', async () => {
   const res = await call('', 'GET', '/api/health')
   expect(res.status).toBe(200)
   expect(res.json()).toEqual({ ok: true })
+})
+
+test('a profile photo is uploaded, shown in the topbar, private to its owner, and removable', async () => {
+  const { cookie } = await account('foto@x.id')
+  const other = await account('foto2@x.id')
+  const put = (body: Uint8Array<ArrayBuffer>, headers: Record<string, string> = {}) =>
+    fetch('/api/auth/avatar', { method: 'PUT', headers: { cookie, 'content-type': 'image/jpeg', ...headers }, body })
+  const photo = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 7])
+  expect((await call(cookie, 'GET', '/')).text).not.toContain('/api/auth/avatar')
+
+  const saved = await put(photo)
+  expect(saved.status).toBe(200)
+  const { avatar } = await saved.json() as { avatar: string }
+  expect((await call(cookie, 'GET', '/')).text).toContain(`src="${avatar}"`)
+  const got = await fetch(avatar, { headers: { cookie } })
+  expect(got.headers.get('content-type')).toBe('image/jpeg')
+  expect(got.headers.get('x-content-type-options')).toBe('nosniff')
+  expect(got.headers.get('cache-control')).toContain('private')
+  expect(new Uint8Array(await got.arrayBuffer())).toEqual(photo)
+  expect((await call(other.cookie, 'GET', avatar)).status).toBe(404)
+
+  expect((await put(photo, { origin: 'https://jahat.example' })).status).toBe(403)
+  expect((await put(new Uint8Array([1, 2, 3]))).status).toBe(422)
+  expect((await put(new Uint8Array(600 * 1024))).status).toBe(413)
+  expect((await call(cookie, 'DELETE', '/api/auth/avatar')).json().avatar).toBeNull()
+  expect((await call(cookie, 'GET', avatar)).status).toBe(404)
 })

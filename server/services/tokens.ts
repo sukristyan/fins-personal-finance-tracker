@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { TokenInput } from '#shared/schemas'
 import type { ApiToken, User } from '#shared/types'
 import type { Db } from '../db'
-import { digest } from './auth'
+import { digest, findUser } from './auth'
 import { removeOwned } from './common'
 
 export function listTokens(db: Db, userId: number): ApiToken[] {
@@ -21,9 +21,9 @@ export function createToken(db: Db, userId: number, input: TokenInput): { id: nu
 export const removeToken = (db: Db, userId: number, id: number) => removeOwned(db, userId, 'api_tokens', id)
 
 export function getTokenUser(db: Db, token: string): { user: User; canWrite: boolean } | null {
-  const row = db.prepare(`SELECT t.id AS tokenId, t.can_write AS canWrite, u.id, u.name, u.email
-    FROM api_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ?`).get(digest(token)) as (User & { tokenId: number; canWrite: number }) | undefined
+  const row = db.prepare('SELECT id, user_id AS userId, can_write AS canWrite FROM api_tokens WHERE token_hash = ?')
+    .get(digest(token)) as { id: number; userId: number; canWrite: number } | undefined
   if (!row) return null
-  db.prepare('UPDATE api_tokens SET last_used_at = ? WHERE id = ?').run(Date.now(), row.tokenId)
-  return { user: { id: row.id, name: row.name, email: row.email }, canWrite: !!row.canWrite }
+  db.prepare('UPDATE api_tokens SET last_used_at = ? WHERE id = ?').run(Date.now(), row.id)
+  return { user: findUser(db, row.userId), canWrite: !!row.canWrite }
 }

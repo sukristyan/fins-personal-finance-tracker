@@ -35,7 +35,9 @@ function verifyPassword(password: string, stored: string): boolean {
 // Dipakai saat email tidak dikenal, agar waktu respons tidak membocorkan email mana yang terdaftar.
 const dummyHash = hashPassword(randomBytes(16).toString('hex'))
 
-const findUser = (db: Db, id: number) => db.prepare('SELECT id, name, email FROM users WHERE id = ?').get(id) as User
+const userColumns = "u.id, u.name, u.email, '/api/auth/avatar?v=' || a.version AS avatar"
+export const findUser = (db: Db, id: number) =>
+  db.prepare(`SELECT ${userColumns} FROM users u LEFT JOIN avatars a ON a.user_id = u.id WHERE u.id = ?`).get(id) as User
 
 export function register(db: Db, input: RegisterInput): User {
   const passwordHash = hashPassword(input.password)
@@ -60,7 +62,7 @@ export function login(db: Db, input: LoginInput): { user: User; token: string } 
 }
 
 export function getSessionUser(db: Db, token: string): User | null {
-  return (db.prepare(`SELECT u.id, u.name, u.email FROM sessions s JOIN users u ON u.id = s.user_id
+  return (db.prepare(`SELECT ${userColumns} FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN avatars a ON a.user_id = u.id
     WHERE s.token_hash = ? AND s.expires_at > ?`).get(digest(token), Date.now()) as User | undefined) ?? null
 }
 

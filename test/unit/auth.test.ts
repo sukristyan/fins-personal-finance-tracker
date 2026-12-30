@@ -21,7 +21,7 @@ test('rejects an email already used in different letter case', () => {
 })
 test('login creates a session and logout ends it', () => {
   const { token, user } = login(db, { ...cred, email: 'Budi@X.id' })
-  expect(getSessionUser(db, token)).toEqual({ id: user.id, name: 'Budi', email: 'budi@x.id' })
+  expect(getSessionUser(db, token)).toEqual({ id: user.id, name: 'Budi', email: 'budi@x.id', avatar: null })
   logout(db, token)
   expect(getSessionUser(db, token)).toBeNull()
 })

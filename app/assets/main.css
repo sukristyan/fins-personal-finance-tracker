@@ -155,6 +155,18 @@
     @starting-style { .modal[open] { opacity: 1; transform: translateY(100%); } }
   }
 
+  /* Topbar selalu di tepi atas, jadi menunya cukup ditempel ke layar. */
+  .menu {
+    @apply fixed top-17 right-4 bottom-auto left-auto m-0 w-64 rounded-xl border border-line bg-surface p-1.5 text-ink shadow-lg lg:right-8;
+    transform-origin: top right; opacity: 0; transform: translateY(-0.25rem) scale(0.96);
+    transition: opacity 0.15s, transform 0.15s var(--ease-out), overlay 0.15s allow-discrete, display 0.15s allow-discrete;
+  }
+  .menu:popover-open { opacity: 1; transform: none; }
+  @starting-style { .menu:popover-open { opacity: 0; transform: translateY(-0.25rem) scale(0.96); } }
+  .menu-item { @apply flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors duration-150 hover:bg-sunken; outline-offset: -2px; }
+
+  .range { @apply h-11 w-full cursor-pointer; accent-color: var(--c-brand); }
+
   /* Muncul sedikit terlambat supaya tidak berkedip saat datanya cepat datang. */
   .skeleton { animation: appear 0.2s 0.12s both; }
   .sk { @apply block rounded-md bg-sunken; position: relative; overflow: hidden; }
