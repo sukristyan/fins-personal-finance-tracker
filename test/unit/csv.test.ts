@@ -26,7 +26,7 @@ test('reads Excel files with BOM, semicolons, CRLF and dotted amounts', () => {
   const { db, a } = setup()
   const csv = `\uFEFF${HEAD.replaceAll(',', ';')}\r\n2027-01-01;Pengeluaran;1.500.000;bank uji;;makan uji;Makan, siang\r\n\r\n`
   expect(importCsv(db, a.id, csv)).toEqual({ imported: 1 })
-  expect(listTransactions(db, a.id, {}).items[0]).toMatchObject({ amount: 1_500_000, note: 'Makan, siang' })
+  expect(listTransactions(db, a.id, {}).items[0]).toMatchObject({ amount: 150_000_000, note: 'Makan, siang' })
 })
 test('one bad row cancels the whole import and names the row', () => {
   const { db, a } = setup()
@@ -56,4 +56,13 @@ test('rejects a note cut by an unquoted comma instead of dropping text', () => {
   const { db, a } = setup()
   expect(() => importCsv(db, a.id, `${HEAD}\n2027-01-01,pengeluaran,100,Bank Uji,,Makan Uji,Makan siang, kopi`)).toThrow(/Baris 2.*kutip/)
   expect(importCsv(db, a.id, `${HEAD},\n2027-01-01,pengeluaran,100,Bank Uji,,Makan Uji,ok,,`.replace(`${HEAD},`, HEAD))).toEqual({ imported: 1 })
+})
+
+test('keeps decimals through export and import', () => {
+  const { db, a } = setup()
+  createTransaction(db, a.id, { type: 'expense', amount: 395_115_772, date: '2027-01-01', note: '', walletId: a.bank, categoryId: a.food })
+  const csv = exportCsv(db, a.id, {})
+  expect(csv).toContain(',3951157.72,')
+  importCsv(db, a.id, csv)
+  expect(listTransactions(db, a.id, {}).items.map((t) => t.amount)).toEqual([395_115_772, 395_115_772])
 })

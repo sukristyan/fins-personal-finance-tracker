@@ -34,18 +34,22 @@ async function account(email: string) {
   const cookie = set.split(';')[0]!
   const wallets = (await call(cookie, 'GET', '/api/wallets')).json()
   const categories = (await call(cookie, 'GET', '/api/categories')).json()
-  const input = { type: 'expense', amount: 25_000, date: '2026-12-01', note: 'kopi', walletId: wallets[0].id, categoryId: categories.find((c: any) => c.type === 'expense').id }
+  const input = { type: 'expense', amount: 2_500_072, date: '2026-12-01', note: 'kopi', walletId: wallets[0].id, categoryId: categories.find((c: any) => c.type === 'expense').id }
   return { cookie, input }
 }
 
 test('a new user records a transaction, sees it, and is locked out after logout', async () => {
   const { cookie, input } = await account('satu@x.id')
   expect((await call(cookie, 'POST', '/api/transactions', input)).status).toBe(200)
-  expect((await call(cookie, 'GET', '/api/dashboard')).json()).toMatchObject({ totalBalance: -25_000, recent: [{ note: 'kopi' }] })
+  expect((await call(cookie, 'GET', '/api/dashboard')).json()).toMatchObject({ totalBalance: -2_500_072, recent: [{ note: 'kopi' }] })
   const csv = await call(cookie, 'GET', '/api/export')
   expect(csv.headers.get('content-type')).toContain('text/csv')
-  expect(csv.text).toContain('pengeluaran,25000,Tunai')
-  for (const page of ['/', '/transaksi']) expect((await call(cookie, 'GET', page)).text).toContain('Ubah transaksi kopi')
+  expect(csv.text).toContain('pengeluaran,25000.72,Tunai')
+  for (const page of ['/', '/transaksi']) {
+    const html = (await call(cookie, 'GET', page)).text
+    expect(html).toContain('Ubah transaksi kopi')
+    expect(html).toMatch(/25\.000,72/)
+  }
   expect((await call(cookie, 'GET', '/laporan')).text).toContain('Pengeluaran per kategori')
   expect((await call(cookie, 'POST', '/api/auth/logout')).status).toBe(200)
   expect((await call(cookie, 'GET', '/api/dashboard')).status).toBe(401)
@@ -62,7 +66,7 @@ test('an agent connects over MCP with a token until the token is revoked', async
   expect((await client.listTools()).tools.length).toBeGreaterThan(15)
   const added = await client.callTool({ name: 'add_transaction', arguments: { type: 'expense', amount: 15_000, wallet: 'Tunai', category: 'Transportasi', note: 'ojek' } })
   expect(added.isError).toBeFalsy()
-  expect((await call(cookie, 'GET', '/api/transactions')).json()).toMatchObject({ total: 1, items: [{ note: 'ojek', amount: 15_000 }] })
+  expect((await call(cookie, 'GET', '/api/transactions')).json()).toMatchObject({ total: 1, items: [{ note: 'ojek', amount: 1_500_000 }] })
 
   // Token hanya untuk MCP, dan cookie sesi tidak berlaku di MCP.
   expect((await call('', 'GET', '/api/transactions', undefined, headers)).status).toBe(401)

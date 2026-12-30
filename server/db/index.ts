@@ -1,6 +1,7 @@
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import Database from 'better-sqlite3'
+import { migrate } from './migrations'
 import { schema } from './schema.sql'
 
 export type Db = Database.Database
@@ -11,6 +12,10 @@ export function createDb(path: string): Db {
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
   db.exec(schema)
+  migrate(db, (name) => {
+    const copy = `${path}.sebelum-${name}`
+    if (path !== ':memory:' && !existsSync(copy)) db.prepare('VACUUM INTO ?').run(copy)
+  })
   return db
 }
 

@@ -9,8 +9,10 @@ import { createWallet, listWallets, updateWallet } from '../../server/services/w
 import { createMcpServer } from '../../server/services/mcp'
 import { setup } from './helpers'
 
+// Alat MCP memakai rupiah, sedangkan database menyimpan sen. Saldo awal Bank Uji di sini Rp1.000.000.
 async function connect(canWrite = true) {
   const s = setup()
+  for (const u of [s.a, s.b]) updateWallet(s.db, u.id, u.bank, { name: 'Bank Uji', type: 'bank', initialBalance: 100_000_000, archived: false })
   const open = async (id: number) => {
     const [near, far] = InMemoryTransport.createLinkedPair()
     await createMcpServer(s.db, { id, name: 'Tes', email: 'x@x.id' }, canWrite).connect(far)
@@ -55,7 +57,8 @@ test('names that do not exist list the valid choices and save nothing', async ()
   expect(await fail('add_transaction', { ...lunch, category: 'Gaji Uji' })).toMatch(/Gaji Uji.*Makan Uji/)
   expect(await fail('add_transaction', { ...lunch, category: undefined })).toMatch(/Kategori/)
   expect(await fail('add_transaction', { ...lunch, type: 'transfer' })).toMatch(/Dompet tujuan/)
-  await fail('add_transaction', { ...lunch, amount: 25.5 })
+  await fail('add_transaction', { ...lunch, amount: 25.555 })
+  await fail('add_transaction', { ...lunch, amount: 0 })
   await fail('add_transaction', { ...lunch, amount: '25.000' })
   await fail('add_transaction', { ...lunch, date: '2026-02-30' })
   expect(listTransactions(db, a.id, {}).total).toBe(0)
@@ -125,7 +128,7 @@ test('never reaches another user\'s data', async () => {
   await other.fail('add_debt_payment', { debt_id: debt.id, amount: 1 })
   expect((await other.ok('list_transactions')).total).toBe(0)
   expect(await other.ok('list_goals')).toEqual([])
-  expect(listWallets(db, a.id).find((w) => w.id === a.bank)!.balance).toBe(975_000)
+  expect(listWallets(db, a.id).find((w) => w.id === a.bank)!.balance).toBe(97_500_000)
 })
 
 test('a read-only token is not offered any tool that writes', async () => {
@@ -140,4 +143,23 @@ test('internal errors are not shown to the agent', async () => {
   const { db, fail } = await connect()
   db.exec('DROP TABLE goal_entries')
   expect(await fail('list_goals')).not.toMatch(/goal_entries|SQL/i)
+})
+
+test('accepts decimals and reports every amount in rupiah', async () => {
+  const { db, a, ok } = await connect()
+  const today = todayJakarta()
+  const r = await ok('add_transaction', { ...lunch, amount: 3951.72 })
+  expect(r).toMatchObject({ transaction: { amount: 3951.72 }, balances: [{ balance: 996_048.28 }] })
+  expect(listTransactions(db, a.id, {}).items[0]!.amount).toBe(395_172)
+  expect((await ok('update_transaction', { id: r.transaction.id, note: 'x' })).transaction.amount).toBe(3951.72)
+  expect(await ok('list_transactions')).toMatchObject({ total: 1, items: [{ amount: 3951.72 }] })
+  expect(await ok('get_report', { from: today, to: today })).toMatchObject({ expense: 3951.72, net: -3951.72, byCategory: [{ total: 3951.72 }], byMonth: [{ expense: 3951.72 }] })
+  expect(await ok('set_budget', { category: 'Makan Uji', amount: 4000.5 })).toMatchObject({ amount: 4000.5, spent: 3951.72 })
+  expect(await ok('get_summary')).toMatchObject({ totalBalance: 996_048.28, month: { expense: 3951.72 }, recent: [{ amount: 3951.72 }], budgetAlerts: [{ spent: 3951.72 }] })
+  expect(await ok('add_wallet', { name: 'BCA', type: 'bank', initial_balance: -10.25 })).toMatchObject({ initialBalance: -10.25, balance: -10.25 })
+  const goal = await ok('add_goal', { name: 'G', target_amount: 100.5 })
+  expect(goal.targetAmount).toBe(100.5)
+  expect(await ok('add_goal_entry', { goal_id: goal.id, amount: 50.25 })).toMatchObject({ saved: 50.25, percent: 50 })
+  const debt = await ok('add_debt', { kind: 'debt', person: 'B', amount: 80.75 })
+  expect(await ok('add_debt_payment', { debt_id: debt.id, amount: 0.5 })).toMatchObject({ amount: 80.75, paid: 0.5, remaining: 80.25 })
 })

@@ -29,6 +29,8 @@ Pakai HTTPS bila aplikasi diakses lewat internet. Jika ada reverse proxy di depa
 
 Semua data ada di `data/fins.db`, dibuat otomatis saat pertama dijalankan. Lokasinya bisa diganti lewat variabel `FINS_DB_PATH`.
 
+Jumlah uang disimpan dalam sen (Rp1 = 100). Perubahan struktur database dijalankan otomatis saat aplikasi menyala, dan sebelumnya dibuat salinan `fins.db.sebelum-<nama>` di folder yang sama. Untuk kembali ke versi aplikasi sebelum perubahan itu, pakai juga salinannya.
+
 Untuk membuat cadangan saat aplikasi berjalan:
 
 ```bash
@@ -43,7 +45,7 @@ tanggal,tipe,jumlah,dompet,dompet_tujuan,kategori,catatan
 2027-01-06,transfer,500000,BCA,Tunai,,Ambil tunai
 ```
 
-- Pemisah koma atau titik koma. Jumlah boleh `1500000` atau `1.500.000`.
+- Pemisah koma atau titik koma. Jumlah boleh `1500000`, `1.500.000`, `1.500.000,72`, atau `1500000.72` (maksimal 2 angka di belakang koma).
 - `tipe`: `pemasukan`, `pengeluaran`, atau `transfer`.
 - Nama dompet dan kategori harus sudah ada di aplikasi.
 - Maksimal 5.000 baris. Jika satu baris salah, tidak ada yang disimpan.

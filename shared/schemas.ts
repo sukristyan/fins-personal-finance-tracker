@@ -9,7 +9,7 @@ const note = z.string().trim().max(500, 'Catatan maksimal 500 karakter').default
 
 export const amount = z
   .number({ error: 'Jumlah wajib diisi' })
-  .int('Jumlah harus bilangan bulat')
+  .int('Jumlah maksimal 2 angka di belakang koma')
   .positive('Jumlah harus lebih dari 0')
   .max(MAX_AMOUNT, 'Jumlah terlalu besar')
 export const date = z.string({ error: 'Tanggal wajib diisi' }).refine(isValidDate, 'Tanggal tidak valid')

@@ -6,7 +6,7 @@ import type { MonthTotal } from '#shared/types'
 const props = defineProps<{ data: MonthTotal[] }>()
 const active = ref<number | null>(null)
 const top = computed(() => {
-  const max = Math.max(4, ...props.data.flatMap((d) => [d.income, d.expense]))
+  const max = Math.max(400, ...props.data.flatMap((d) => [d.income, d.expense]))
   const unit = 10 ** Math.floor(Math.log10(max))
   return [1, 2, 4, 6, 8, 10].map((m) => m * unit).find((n) => n >= max)!
 })

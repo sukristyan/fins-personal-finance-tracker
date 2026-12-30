@@ -22,7 +22,7 @@ Alatnya berawalan `mcp_fins_`, misalnya `mcp_fins_add_transaction`. Jika alat `m
 
 **Mencatat**
 
-1. Ubah jumlah ke rupiah bulat: `25rb` atau `25k` = 25000, `1,5jt` = 1500000.
+1. Ubah jumlah ke angka rupiah: `25rb` atau `25k` = 25000, `1,5jt` = 1500000. Sen boleh ditulis dengan titik: `Rp3.951.157,72` = 3951157.72. Jangan membulatkan.
 2. Panggil `list_wallets` dan `list_categories` bila belum tahu nama yang tersedia. Pilih kategori yang paling cocok dari daftar itu.
 3. Tentukan dompet dari ucapan pengguna. Jika tidak disebut dan ada lebih dari satu yang mungkin, tanya sekali. Jangan menebak dompet atau jumlah.
 4. Tanggal kosong berarti hari ini (Asia/Jakarta). Untuk "kemarin" dan sejenisnya, hitung dari `today` di `get_summary`.

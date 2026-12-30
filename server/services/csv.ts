@@ -1,4 +1,4 @@
-import { parseRupiah } from '#shared/money'
+import { parseRupiah, toRupiah } from '#shared/money'
 import { transactionSchema, type TransactionFilter } from '#shared/schemas'
 import type { TxType } from '#shared/types'
 import type { Db } from '../db'
@@ -19,7 +19,7 @@ const quote = (s: string) => (/[",;\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}
 
 export function exportCsv(db: Db, userId: number, filter: TransactionFilter): string {
   const rows = listAllTransactions(db, userId, filter).reverse().map((t) => [
-    t.date, typeLabel[t.type], String(t.amount),
+    t.date, typeLabel[t.type], String(toRupiah(t.amount)),
     ...[t.walletName, t.toWalletName ?? '', t.categoryName ?? '', t.note].map(escapeText),
   ])
   return [COLUMNS, ...rows].map((r) => r.map(quote).join(',')).join('\r\n') + '\r\n'
