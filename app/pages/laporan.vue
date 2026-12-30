@@ -47,8 +47,8 @@ function openImport() { file.value = undefined; error.value = ''; open.value = t
       <label class="field"><span class="text-xs text-muted">Sampai</span><input v-model="range.to" type="date" class="input" @input="preset = 'custom'"></label>
     </div>
     <p v-if="rangeError" role="alert" class="mb-4 text-sm text-danger">{{ rangeError }}</p>
-    <DataState v-else :status="status" :has-data="!!last" @retry="refresh()">
-      <div v-if="last" class="grid gap-4 md:grid-cols-2" :class="{ 'opacity-60': status === 'pending' }">
+    <DataState skeleton="report" v-else :status="status" :has-data="!!last" @retry="refresh()">
+      <div v-if="last" class="grid gap-4 md:grid-cols-2 transition-opacity" :class="{ 'opacity-60': status === 'pending' }">
         <dl class="card grid gap-4 p-5 sm:grid-cols-3 md:col-span-2">
           <div><dt class="text-xs text-muted">Pemasukan</dt><dd class="text-xl font-bold">{{ formatRupiah(last.income) }}</dd></div>
           <div><dt class="text-xs text-muted">Pengeluaran</dt><dd class="text-xl font-bold">{{ formatRupiah(last.expense) }}</dd></div>

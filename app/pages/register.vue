@@ -3,7 +3,7 @@ definePageMeta({ layout: 'auth' })
 useHead({ title: 'Daftar' })
 const form = reactive({ name: '', email: '', password: '' })
 const { busy, error, run } = useAction()
-const submit = () => run(async () => { await send('POST', '/api/auth/register', form); enterApp() })
+const submit = () => run(async () => { await send('POST', '/api/auth/register', form); await enterApp() })
 </script>
 
 <template>
@@ -16,8 +16,8 @@ const submit = () => run(async () => { await send('POST', '/api/auth/register', 
         <input v-model="form.password" class="input" type="password" autocomplete="new-password" minlength="8" required>
         <span class="text-xs font-normal text-muted">Minimal 8 karakter</span>
       </label>
-      <p v-if="error" role="alert" class="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{{ error }}</p>
-      <button class="btn btn-primary" :disabled="busy">{{ busy ? 'Memproses…' : 'Daftar' }}</button>
+      <p v-if="error" role="alert" class="alert">{{ error }}</p>
+      <button class="btn btn-primary" :disabled="busy" :aria-busy="busy">Daftar</button>
     </form>
     <p class="mt-6 text-sm text-muted">Sudah punya akun? <NuxtLink to="/login" class="link">Masuk</NuxtLink></p>
   </div>

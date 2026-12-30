@@ -27,21 +27,21 @@ const { error: passwordError, busy: passwordBusy } = w
     <div class="flex flex-col gap-4">
       <section class="card p-5">
         <h2 class="mb-3">Tampilan</h2>
-        <div class="seg" role="group" aria-label="Tema"><button v-for="(l, k) in themes" :key="k" :aria-pressed="theme === k" @click="theme = k">{{ l }}</button></div>
+        <SegTabs v-model="theme" :options="toOptions(themes)" label="Tema" />
       </section>
       <form class="card flex flex-col gap-4 p-5" method="post" @submit.prevent="saveProfile">
         <h2>Profil</h2>
         <label class="field">Nama<input v-model="profile.name" class="input" autocomplete="name" maxlength="80" required></label>
         <label class="field">Email<input v-model="profile.email" class="input" type="email" autocomplete="email" required></label>
         <p v-if="profileError" role="alert" class="text-sm text-danger">{{ profileError }}</p>
-        <button class="btn btn-primary self-start" :disabled="profileBusy">Simpan profil</button>
+        <button class="btn btn-primary self-start" :disabled="profileBusy" :aria-busy="profileBusy">Simpan profil</button>
       </form>
       <form class="card flex flex-col gap-4 p-5" method="post" @submit.prevent="savePassword">
         <h2>Ganti password</h2>
         <label class="field">Password saat ini<input v-model="password.current" class="input" type="password" autocomplete="current-password" required></label>
         <label class="field">Password baru<input v-model="password.next" class="input" type="password" autocomplete="new-password" minlength="8" required><span class="text-xs font-normal text-muted">Minimal 8 karakter. Perangkat lain akan dikeluarkan.</span></label>
         <p v-if="passwordError" role="alert" class="text-sm text-danger">{{ passwordError }}</p>
-        <button class="btn btn-primary self-start" :disabled="passwordBusy">Ganti password</button>
+        <button class="btn btn-primary self-start" :disabled="passwordBusy" :aria-busy="passwordBusy">Ganti password</button>
       </form>
       <AgentAccess />
     </div>

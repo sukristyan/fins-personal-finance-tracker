@@ -50,12 +50,9 @@ async function copy(text: string) {
     </div>
     <form class="flex flex-col gap-4" method="post" @submit.prevent="create">
       <label class="field">Nama agen<input v-model="form.name" class="input" maxlength="60" placeholder="Hermes" autocomplete="off" required></label>
-      <div class="seg" role="group" aria-label="Hak akses">
-        <button type="button" :aria-pressed="form.canWrite" @click="form.canWrite = true">Baca, catat, ubah, hapus</button>
-        <button type="button" :aria-pressed="!form.canWrite" @click="form.canWrite = false">Hanya baca</button>
-      </div>
+      <SegTabs v-model="form.canWrite" :options="[[true, 'Baca, catat, ubah, hapus'], [false, 'Hanya baca']]" label="Hak akses" />
       <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
-      <button class="btn btn-primary self-start" :disabled="busy">Buat token</button>
+      <button class="btn btn-primary self-start" :disabled="busy" :aria-busy="busy">Buat token</button>
     </form>
   </section>
 </template>

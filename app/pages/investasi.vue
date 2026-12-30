@@ -4,7 +4,7 @@ import { formatDate, todayJakarta } from '#shared/dates'
 import { formatRupiah } from '#shared/money'
 import type { Investment, InvestmentEntry } from '#shared/types'
 
-const { data, status, refresh } = useFetch('/api/investments', { lazy: true })
+const { data, status, refresh } = useFetch('/api/investments', instant('/api/investments'))
 const sum = (key: 'value' | 'gain') => data.value?.reduce((s, i) => s + i[key], 0) ?? 0
 const signed = (n: number) => `${n > 0 ? '+' : ''}${formatRupiah(n)}`
 const tone = (n: number) => (n > 0 ? 'text-brand' : n < 0 ? 'text-danger' : 'text-muted')
@@ -33,15 +33,15 @@ const save = () => run(async () => {
 const entryTypes = { value: 'Nilai terkini', deposit: 'Setor', withdraw: 'Tarik' } as const
 const entryOpen = ref(false)
 const current = ref<Investment | null>(null)
-const entries = ref<InvestmentEntry[]>([])
+const entries = ref<InvestmentEntry[] | null>(null)
 const entry = reactive({ type: 'value' as InvestmentEntry['type'], amount: null as number | null, date: '' })
 async function openEntries(i: Investment) {
   current.value = i
   error.value = ''
-  entries.value = []
+  entries.value = null
   Object.assign(entry, { type: 'value', amount: null, date: todayJakarta() })
   entryOpen.value = true
-  try { entries.value = await $fetch<InvestmentEntry[]>(`/api/investments/${i.id}/entries`) } catch (e) { error.value = errorMessage(e) }
+  try { entries.value = await $fetch<InvestmentEntry[]>(`/api/investments/${i.id}/entries`) } catch (e) { entries.value = []; error.value = errorMessage(e) }
 }
 const saveEntry = () => run(async () => {
   await send('POST', `/api/investments/${current.value!.id}/entries`, entry)
@@ -61,12 +61,12 @@ async function removeEntry(e: InvestmentEntry) {
     <PageHeader title="Tabungan & investasi" text="Dicatat terpisah: tidak masuk daftar dompet dan tidak mengubah saldonya."><button class="btn btn-primary" @click="edit(null)"><Plus class="size-4" />Tambah investasi</button></PageHeader>
     <DataState :status="status" :has-data="!!data" :empty="!data?.length" empty-title="Belum ada tabungan atau investasi" empty-text="Tambahkan yang kamu punya di tiap aplikasi, lalu perbarui nilainya kapan saja." @retry="refresh()">
       <p class="mb-3 text-sm text-muted">Total nilai: <strong class="text-ink">{{ formatRupiah(sum('value')) }}</strong> · Untung/rugi: <strong :class="tone(sum('gain'))">{{ signed(sum('gain')) }}</strong></p>
-      <ul class="grid gap-4 md:grid-cols-2">
+      <ul class="stagger grid gap-4 md:grid-cols-2">
         <li v-for="i in data" :key="i.id" class="card flex flex-col p-4">
           <div class="flex items-center">
             <h2 class="min-w-0 flex-1 truncate">{{ i.name }}</h2>
             <button class="btn-icon -my-2" :aria-label="`Ubah ${i.name}`" @click="edit(i)"><Pencil class="size-4" /></button>
-            <button class="btn-icon -my-2" :aria-label="`Hapus ${i.name}`" @click="remove(`/api/investments/${i.id}`, i.name, 'Riwayat setoran dan nilainya ikut terhapus.')"><Trash2 class="size-4" /></button>
+            <button class="btn-icon btn-icon-danger -my-2" :aria-label="`Hapus ${i.name}`" @click="remove(`/api/investments/${i.id}`, i.name, 'Riwayat setoran dan nilainya ikut terhapus.')"><Trash2 class="size-4" /></button>
           </div>
           <p class="truncate text-xs text-muted">{{ i.platform }} · {{ investmentKinds[i.kind] }}</p>
           <p class="mt-2 text-xl font-bold">{{ formatRupiah(i.value) }}</p>
@@ -93,7 +93,7 @@ async function removeEntry(e: InvestmentEntry) {
     </AppModal>
     <AppModal v-model:open="entryOpen" :title="current?.name ?? ''">
       <form class="flex flex-col gap-4" method="post" @submit.prevent="saveEntry">
-        <div class="seg" role="group" aria-label="Jenis catatan"><button v-for="(l, k) in entryTypes" :key="k" type="button" :aria-pressed="entry.type === k" @click="entry.type = k">{{ l }}</button></div>
+        <SegTabs v-model="entry.type" :options="toOptions(entryTypes)" label="Jenis catatan" />
         <label class="field">{{ entry.type === 'value' ? 'Nilai di aplikasi' : 'Jumlah' }}<MoneyInput v-model="entry.amount" /><span class="text-xs font-normal text-muted">Nilai tercatat {{ formatRupiah(current?.value ?? 0) }}</span></label>
         <label class="field">Tanggal<input v-model="entry.date" type="date" class="input" :max="todayJakarta()" required></label>
         <FormActions :busy="busy" :error="error" @cancel="entryOpen = false" />

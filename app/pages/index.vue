@@ -3,14 +3,14 @@ import { TriangleAlert } from 'lucide-vue-next'
 import { formatMonth, todayJakarta } from '#shared/dates'
 import { formatRupiah } from '#shared/money'
 
-const { data, status, refresh } = useFetch('/api/dashboard', { lazy: true })
+const { data, status, refresh } = useFetch('/api/dashboard', instant('/api/dashboard'))
 const month = formatMonth(todayJakarta().slice(0, 7))
 </script>
 
 <template>
   <div>
     <PageHeader title="Dashboard" />
-    <DataState :status="status" :has-data="!!data" @retry="refresh()">
+    <DataState skeleton="dashboard" :status="status" :has-data="!!data" @retry="refresh()">
       <div v-if="data" class="grid gap-4 lg:grid-cols-5">
         <section class="card p-5 lg:col-span-5">
           <p class="text-sm text-muted">Total saldo</p>
@@ -30,7 +30,7 @@ const month = formatMonth(todayJakarta().slice(0, 7))
               {{ b.categoryName }}: {{ b.status === 'over' ? `lewat ${formatRupiah(b.spent - b.amount)}` : `terpakai ${b.percent}%, sisa ${formatRupiah(b.amount - b.spent)}` }}
             </li>
           </ul>
-          <NuxtLink to="/budget" class="mt-2 inline-block font-semibold underline underline-offset-4">Lihat budget</NuxtLink>
+          <NuxtLink to="/budget" class="link mt-2 inline-block text-warn!">Lihat budget</NuxtLink>
         </section>
 
         <section class="card min-w-0 p-5 lg:col-span-3"><h2 class="mb-4">6 bulan terakhir</h2><TrendChart :data="data.trend" /></section>

@@ -12,9 +12,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 watch(filter, () => { page.value = 1 }, { flush: 'sync' })
 
 const query = computed(() => Object.fromEntries(Object.entries(filter).filter(([, v]) => v)))
-const { data, status, refresh } = useFetch('/api/transactions', { lazy: true, query: computed(() => ({ ...query.value, page: page.value, perPage })) })
-const { data: wallets } = useFetch('/api/wallets', { lazy: true })
-const { data: categories } = useFetch('/api/categories', { lazy: true })
+const listQuery = computed(() => ({ ...query.value, page: page.value, perPage }))
+const { data, status, refresh } = useFetch('/api/transactions', { ...instant('/api/transactions', () => listQuery.value), query: listQuery })
+const { data: wallets } = useFetch('/api/wallets', instant('/api/wallets'))
+const { data: categories } = useFetch('/api/categories', instant('/api/categories'))
 const last = useLatest(data)
 const pages = computed(() => Math.max(1, Math.ceil((last.value?.total ?? 0) / perPage)))
 watch(pages, (n) => { if (page.value > n) page.value = n })
@@ -40,7 +41,7 @@ function reset() {
       <label class="field"><span class="text-xs text-muted">Dari</span><input v-model="filter.from" type="date" class="input" :max="filter.to || undefined"></label>
       <label class="field"><span class="text-xs text-muted">Sampai</span><input v-model="filter.to" type="date" class="input" :min="filter.from || undefined"></label>
     </div>
-    <DataState
+    <DataState skeleton="list"
       :status="status" :has-data="!!last" :empty="!last?.total"
       :empty-title="filtered ? 'Tidak ada yang cocok' : 'Belum ada transaksi'"
       :empty-text="filtered ? 'Ubah atau hapus filter untuk melihat transaksi lain.' : 'Catat pemasukan, pengeluaran, atau transfer pertamamu.'" @retry="refresh()"

@@ -6,6 +6,6 @@ const width = computed(() => Math.min(100, Math.max(0, props.percent)))
 
 <template>
   <div class="h-2 overflow-hidden rounded-full bg-sunken" role="progressbar" :aria-label="label" :aria-valuenow="width" aria-valuemin="0" aria-valuemax="100">
-    <div class="h-full rounded-full" :class="color" :style="{ width: `${width}%` }" />
+    <div class="grow-x h-full rounded-full transition-[width,background-color] duration-500 ease-out" :class="color" :style="{ width: `${width}%` }" />
   </div>
 </template>

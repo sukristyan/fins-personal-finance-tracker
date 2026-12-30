@@ -3,7 +3,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { formatRupiah } from '#shared/money'
 import type { Wallet } from '#shared/types'
 
-const { data, status, refresh } = useFetch('/api/wallets', { lazy: true })
+const { data, status, refresh } = useFetch('/api/wallets', instant('/api/wallets'))
 const total = computed(() => data.value?.reduce((s, w) => s + w.balance, 0) ?? 0)
 const remove = useRemove()
 const { busy, error, run } = useAction()
@@ -28,16 +28,16 @@ const save = () => run(async () => {
 <template>
   <div>
     <PageHeader title="Dompet" :text="data ? `Total saldo ${formatRupiah(total)}` : undefined"><button class="btn btn-primary" @click="edit(null)"><Plus class="size-4" />Tambah dompet</button></PageHeader>
-    <DataState :status="status" :has-data="!!data" :empty="!data?.length" empty-title="Belum ada dompet" empty-text="Tambahkan tempat kamu menyimpan uang, misalnya tunai atau rekening bank." @retry="refresh()">
-      <ul class="card divide-y divide-line">
-        <li v-for="w in data" :key="w.id" class="flex items-center gap-1 py-2 pr-2 pl-4">
-          <NuxtLink :to="{ path: '/transaksi', query: { walletId: w.id } }" class="min-w-0 flex-1 py-1 hover:underline">
+    <DataState skeleton="list" :status="status" :has-data="!!data" :empty="!data?.length" empty-title="Belum ada dompet" empty-text="Tambahkan tempat kamu menyimpan uang, misalnya tunai atau rekening bank." @retry="refresh()">
+      <ul class="card divide-y divide-line overflow-hidden">
+        <li v-for="w in data" :key="w.id" class="flex items-center gap-1 py-2 pr-2 pl-4 transition-colors hover:bg-sunken/60">
+          <NuxtLink :to="{ path: '/transaksi', query: { walletId: w.id } }" class="min-w-0 flex-1 rounded-md py-1">
             <span class="flex items-center gap-2"><span class="truncate text-sm font-semibold">{{ w.name }}</span><span v-if="w.archived" class="badge bg-sunken text-muted">Diarsipkan</span></span>
             <span class="text-xs text-muted">{{ walletTypes[w.type] }}</span>
           </NuxtLink>
           <span class="mr-1 text-sm font-semibold tabular-nums">{{ formatRupiah(w.balance) }}</span>
           <button class="btn-icon" :aria-label="`Ubah ${w.name}`" @click="edit(w)"><Pencil class="size-4" /></button>
-          <button class="btn-icon" :aria-label="`Hapus ${w.name}`" @click="remove(`/api/wallets/${w.id}`, w.name)"><Trash2 class="size-4" /></button>
+          <button class="btn-icon btn-icon-danger" :aria-label="`Hapus ${w.name}`" @click="remove(`/api/wallets/${w.id}`, w.name)"><Trash2 class="size-4" /></button>
         </li>
       </ul>
     </DataState>

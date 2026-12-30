@@ -32,12 +32,12 @@ const height = (n: number) => ({ height: `${(n / top.value) * 100}%`, minHeight:
           <div class="absolute inset-0 flex">
             <button
               v-for="(d, i) in data" :key="d.month" type="button"
-              class="relative flex h-full flex-1 cursor-default items-end justify-center gap-0.5 rounded-t hover:bg-sunken/70 focus-visible:bg-sunken/70"
+              class="relative flex h-full flex-1 cursor-default items-end justify-center gap-0.5 rounded-t transition-colors hover:bg-sunken/70 focus-visible:bg-sunken/70"
               :aria-label="`${formatMonth(d.month)}: pemasukan ${formatRupiah(d.income)}, pengeluaran ${formatRupiah(d.expense)}`"
               @mouseenter="active = i" @mouseleave="active = null" @focus="active = i" @blur="active = null"
             >
-              <span class="w-[30%] max-w-6 rounded-t bg-income" :style="height(d.income)" />
-              <span class="w-[30%] max-w-6 rounded-t bg-expense" :style="height(d.expense)" />
+              <span class="w-[30%] max-w-6 grow-y rounded-t bg-income transition-[height] duration-500 ease-out" :style="height(d.income)" />
+              <span class="w-[30%] max-w-6 grow-y rounded-t bg-expense transition-[height] duration-500 ease-out" :style="height(d.expense)" />
             </button>
           </div>
         </div>

@@ -6,7 +6,7 @@ export function errorMessage(e: unknown): string {
 
 type Method = 'POST' | 'PUT' | 'DELETE'
 export const send = <T = unknown>(method: Method, url: string, body?: object) =>
-  $fetch(url as string, { method, body }) as Promise<T>
+  ($fetch(url as string, { method, body }) as Promise<T>).finally(clearPreloaded)
 
 /** Menjalankan aksi simpan: status sibuk, pesan error, dan mencegah klik ganda. */
 export function useAction() {

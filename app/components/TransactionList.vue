@@ -12,7 +12,7 @@ const title = (t: Transaction) => t.note || t.categoryName || 'Transfer'
 <template>
   <ul class="divide-y divide-line">
     <li v-for="t in items" :key="t.id">
-      <button type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-sunken/60" :aria-label="`Ubah transaksi ${title(t)}`" @click="openTransaction(t)">
+      <button type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-sunken/60 active:bg-sunken" :aria-label="`Ubah transaksi ${title(t)}`" @click="openTransaction(t)">
         <ArrowLeftRight v-if="t.type === 'transfer'" class="size-3 shrink-0 text-muted" />
         <span v-else class="size-3 shrink-0 rounded-full" :style="{ background: t.categoryColor! }" />
         <span class="min-w-0 flex-1">

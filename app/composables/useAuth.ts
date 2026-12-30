@@ -15,7 +15,11 @@ export async function loadUser() {
 }
 
 // Muat ulang penuh saat berganti akun, agar tidak ada data akun lama yang tertinggal di memori.
-export const enterApp = () => window.location.assign('/')
+// Janji yang tidak pernah selesai menjaga tombolnya tetap sibuk sampai halaman berganti.
+export function enterApp() {
+  window.location.assign('/')
+  return new Promise<never>(() => {})
+}
 export async function signOut() {
   await $fetch('/api/auth/logout', { method: 'POST' })
   window.location.assign('/login')

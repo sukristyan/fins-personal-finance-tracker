@@ -23,6 +23,8 @@ watch(() => modal.value.open, async (open) => {
     type: t?.type ?? 'expense', amount: t?.amount ?? null, date: t?.date ?? todayJakarta(), note: t?.note ?? '',
     walletId: t?.walletId ?? null, toWalletId: t?.toWalletId ?? null, categoryId: t?.categoryId ?? null,
   })
+  wallets.value = preloaded<Wallet[]>('/api/wallets') ?? wallets.value
+  categories.value = preloaded<Category[]>('/api/categories') ?? categories.value
   try {
     [wallets.value, categories.value] = await Promise.all([$fetch<Wallet[]>('/api/wallets'), $fetch<Category[]>('/api/categories')])
     form.walletId ??= usable.value[0]?.id ?? null
@@ -39,13 +41,13 @@ const save = () => run(async () => {
   const body = { type, amount, date, note, walletId, ...(type === 'transfer' ? { toWalletId } : { categoryId }) }
   const editing = item.value
   await send(editing ? 'PUT' : 'POST', editing ? `/api/transactions/${editing.id}` : '/api/transactions', body)
-  modal.value = { open: false, item: null }
+  modal.value.open = false
   toast(editing ? 'Transaksi diperbarui' : 'Transaksi dicatat')
   await refreshNuxtData()
 })
 async function destroy() {
   const id = item.value!.id
-  modal.value = { open: false, item: null }
+  modal.value.open = false
   await remove(`/api/transactions/${id}`, 'transaksi ini', 'Saldo dompet akan ikut menyesuaikan.')
 }
 </script>
@@ -53,9 +55,7 @@ async function destroy() {
 <template>
   <AppModal v-model:open="modal.open" :title="item ? 'Ubah transaksi' : 'Catat transaksi'">
     <form class="flex flex-col gap-4" method="post" @submit.prevent="save">
-      <div class="seg" role="group" aria-label="Tipe transaksi">
-        <button v-for="(label, key) in txTypes" :key="key" type="button" :aria-pressed="form.type === key" @click="setType(key)">{{ label }}</button>
-      </div>
+      <SegTabs :model-value="form.type" :options="toOptions(txTypes)" label="Tipe transaksi" @update:model-value="setType" />
       <label class="field">Jumlah<MoneyInput v-model="form.amount" /></label>
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="field">{{ form.type === 'transfer' ? 'Dari dompet' : 'Dompet' }}
@@ -78,8 +78,7 @@ async function destroy() {
       </div>
       <label class="field">Tanggal<input v-model="form.date" class="input" type="date" required></label>
       <label class="field">Catatan (opsional)<input v-model="form.note" class="input" maxlength="500"></label>
-      <FormActions :busy="busy" :error="error" @cancel="modal.open = false" />
-      <button v-if="item" type="button" class="self-start text-sm font-semibold text-danger hover:underline" @click="destroy">Hapus transaksi</button>
+      <FormActions :busy="busy" :error="error" :remove-label="item ? 'Hapus transaksi' : undefined" @cancel="modal.open = false" @remove="destroy" />
     </form>
   </AppModal>
 </template>
