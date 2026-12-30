@@ -14,6 +14,14 @@ CREATE TABLE IF NOT EXISTS sessions (
   ${owner},
   expires_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS api_tokens (
+  ${id}, ${owner},
+  name TEXT NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  can_write INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  last_used_at INTEGER
+);
 CREATE TABLE IF NOT EXISTS wallets (
   ${id}, ${owner},
   name TEXT NOT NULL,

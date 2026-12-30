@@ -87,10 +87,13 @@ export const recurringSchema = z.object({
 })
 export const importSchema = z.object({ csv: z.string({ error: 'File CSV wajib dipilih' }).min(1, 'File CSV kosong').max(2_000_000, 'File maksimal 2 MB') })
 
+export const tokenSchema = z.object({ name: text('Nama token', 60), canWrite: z.boolean({ error: 'Hak akses wajib dipilih' }) })
+
 export type RegisterInput = z.output<typeof registerSchema>
 export type LoginInput = z.output<typeof loginSchema>
 export type ProfileInput = z.output<typeof profileSchema>
 export type PasswordInput = z.output<typeof passwordSchema>
+export type TokenInput = z.output<typeof tokenSchema>
 export type WalletInput = z.output<typeof walletSchema>
 export type CategoryInput = z.output<typeof categorySchema>
 export type CategoryUpdate = z.output<typeof categoryUpdateSchema>

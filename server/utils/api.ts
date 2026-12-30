@@ -3,7 +3,7 @@ import type { z } from 'zod'
 import type { User } from '#shared/types'
 import { useDb, type Db } from '../db'
 import { getSessionUser, SESSION_DAYS } from '../services/auth'
-import { AppError } from './errors'
+import { AppError, validate } from './errors'
 
 const COOKIE = 'fins_session'
 export const sessionToken = (event: H3Event) => getCookie(event, COOKIE) ?? ''
@@ -15,15 +15,10 @@ export const startSession = (event: H3Event, token: string) =>
   setCookie(event, COOKIE, token, { ...cookieOptions(event), maxAge: SESSION_DAYS * 86_400 })
 export const endSession = (event: H3Event) => deleteCookie(event, COOKIE, cookieOptions(event))
 
-function parse<S extends z.ZodType>(schema: S, value: unknown): z.output<S> {
-  const r = schema.safeParse(value)
-  if (!r.success) throw new AppError(422, r.error.issues[0]?.message ?? 'Data tidak valid')
-  return r.data
-}
 export const readValid = async <S extends z.ZodType>(event: H3Event, schema: S) =>
-  parse(schema, await readBody(event).catch(() => undefined))
+  validate(schema, await readBody(event).catch(() => undefined))
 export const queryValid = <S extends z.ZodType>(event: H3Event, schema: S) =>
-  parse(schema, Object.fromEntries(Object.entries(getQuery(event)).filter(([, v]) => v !== '')))
+  validate(schema, Object.fromEntries(Object.entries(getQuery(event)).filter(([, v]) => v !== '')))
 
 export function routeId(event: H3Event, name = 'id'): number {
   const id = Number(getRouterParam(event, name))

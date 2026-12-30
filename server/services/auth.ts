@@ -22,7 +22,7 @@ const defaultCategories: [string, 'income' | 'expense', string][] = [
   ['Pengeluaran lain', 'expense', '#008300'],
 ]
 
-const digest = (token: string) => createHash('sha256').update(token).digest('hex')
+export const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 
 function hashPassword(password: string, salt = randomBytes(16).toString('hex')): string {
   return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`

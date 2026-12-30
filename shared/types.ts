@@ -3,6 +3,7 @@ import type { Frequency } from './dates'
 export type FlowType = 'income' | 'expense'
 export type TxType = FlowType | 'transfer'
 export interface User { id: number; name: string; email: string }
+export interface ApiToken { id: number; name: string; canWrite: boolean; createdAt: number; lastUsedAt: number | null }
 export interface Wallet { id: number; name: string; type: 'cash' | 'bank' | 'ewallet'; initialBalance: number; archived: boolean; balance: number }
 export interface Category { id: number; name: string; type: FlowType; color: string }
 export interface Transaction {

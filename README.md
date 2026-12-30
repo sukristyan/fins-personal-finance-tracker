@@ -47,6 +47,33 @@ tanggal,tipe,jumlah,dompet,dompet_tujuan,kategori,catatan
 - Maksimal 5.000 baris. Jika satu baris salah, tidak ada yang disimpan.
 - Teks berawalan `=`, `+`, `-`, atau `@` diekspor dengan awalan `'` agar tidak dijalankan sebagai rumus.
 
+## Agen AI (MCP)
+
+Fins punya server MCP di `/api/mcp` (Streamable HTTP, token Bearer). Buat atau cabut token di **Pengaturan > Akses agen AI**.
+
+Untuk Hermes Agent, di mesin tempat Hermes berjalan:
+
+```bash
+hermes mcp add fins --url https://ALAMAT-FINS/api/mcp   # tempel token saat diminta
+hermes mcp test fins
+mkdir -p ~/.hermes/skills/finance
+cp -r integrations/hermes/fins ~/.hermes/skills/finance/
+```
+
+Lalu buka sesi baru, atau ketik `/reload mcp`. Nama server harus `fins` karena skill-nya memakai awalan alat `mcp_fins_`.
+
+Kalau lebih suka menulis konfigurasinya sendiri, simpan token sebagai `MCP_FINS_API_KEY` di `~/.hermes/.env`, lalu isi `~/.hermes/config.yaml`:
+
+```yaml
+mcp_servers:
+  fins:
+    url: "https://ALAMAT-FINS/api/mcp"
+    headers:
+      Authorization: "Bearer ${MCP_FINS_API_KEY}"
+```
+
+Token "Hanya baca" tidak mendapat alat untuk mencatat atau menghapus. Pakai HTTPS jika Hermes dan Fins tidak berada di mesin yang sama.
+
 ## Pengujian
 
 ```bash
@@ -61,4 +88,5 @@ npm run typecheck
 - `server/services/`: logika bisnis, menerima `db` dan `userId`
 - `server/api/`: endpoint HTTP
 - `server/db/`: skema SQLite
+- `integrations/hermes/`: skill untuk Hermes Agent
 - `shared/`: validasi, tipe, serta format uang dan tanggal

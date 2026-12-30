@@ -2,7 +2,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
+import { $fetch, fetch, setup, url } from '@nuxt/test-utils/e2e'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { afterAll, expect, test } from 'vitest'
 
 const dir = mkdtempSync(join(tmpdir(), 'fins-e2e-'))
@@ -47,13 +49,42 @@ test('a new user records a transaction, sees it, and is locked out after logout'
   expect((await call(cookie, 'GET', '/api/dashboard')).status).toBe(401)
 })
 
+test('an agent connects over MCP with a token until the token is revoked', async () => {
+  const { cookie, input } = await account('mcp@x.id')
+  const made = await call(cookie, 'POST', '/api/tokens', { name: 'Hermes', canWrite: true })
+  expect(made.status).toBe(200)
+  const { id, token } = made.json()
+  const headers = { authorization: `Bearer ${token}` }
+  const client = new Client({ name: 'tes', version: '1.0.0' })
+  await client.connect(new StreamableHTTPClientTransport(new URL(url('/api/mcp')), { requestInit: { headers } }))
+  expect((await client.listTools()).tools.length).toBeGreaterThan(15)
+  const added = await client.callTool({ name: 'add_transaction', arguments: { type: 'expense', amount: 15_000, wallet: 'Tunai', category: 'Transportasi', note: 'ojek' } })
+  expect(added.isError).toBeFalsy()
+  expect((await call(cookie, 'GET', '/api/transactions')).json()).toMatchObject({ total: 1, items: [{ note: 'ojek', amount: 15_000 }] })
+
+  // Token hanya untuk MCP, dan cookie sesi tidak berlaku di MCP.
+  expect((await call('', 'GET', '/api/transactions', undefined, headers)).status).toBe(401)
+  expect((await call('', 'POST', '/api/tokens', { name: 'x', canWrite: true }, headers)).status).toBe(401)
+  const ping = { jsonrpc: '2.0', id: 1, method: 'ping' }
+  const accept = { accept: 'application/json, text/event-stream' }
+  expect((await call('', 'POST', '/api/mcp', ping, { ...accept, ...headers })).status).toBe(200)
+  expect((await call(cookie, 'POST', '/api/mcp', ping, accept)).status).toBe(401)
+  expect((await call('', 'GET', '/api/mcp', undefined, { ...accept, ...headers })).status).toBe(405)
+
+  const other = await account('mcp2@x.id')
+  expect((await call(other.cookie, 'DELETE', `/api/tokens/${id}`)).status).toBe(404)
+  expect((await call(cookie, 'DELETE', `/api/tokens/${id}`)).status).toBe(200)
+  expect((await call('', 'POST', '/api/mcp', ping, { ...accept, ...headers })).status).toBe(401)
+  expect((await call(cookie, 'POST', '/api/transactions', input)).status).toBe(200)
+})
+
 const resources = ['wallets', 'categories', 'transactions', 'goals', 'debts', 'recurring']
 test.each([
   ...resources.flatMap((r) => [['GET', `/api/${r}`], ['POST', `/api/${r}`], ['PUT', `/api/${r}/1`], ['DELETE', `/api/${r}/1`]]),
   ['GET', '/api/budgets?month=2027-01'], ['PUT', '/api/budgets'], ['DELETE', '/api/budgets/1'],
   ['GET', '/api/goals/1/entries'], ['POST', '/api/goals/1/entries'], ['GET', '/api/debts/1/payments'], ['POST', '/api/debts/1/payments'],
   ['DELETE', '/api/goals/1/entries/1'], ['DELETE', '/api/debts/1/payments/1'], ['GET', '/api/dashboard'], ['GET', '/api/reports'], ['GET', '/api/export'], ['POST', '/api/import'],
-  ['GET', '/api/auth/me'], ['PUT', '/api/auth/profile'], ['PUT', '/api/auth/password'],
+  ['GET', '/api/auth/me'], ['GET', '/api/tokens'], ['POST', '/api/tokens'], ['DELETE', '/api/tokens/1'], ['POST', '/api/mcp'], ['PUT', '/api/auth/profile'], ['PUT', '/api/auth/password'],
 ])('%s %s needs a session', async (method, path) => {
   expect((await call('', method!, path!, method === 'GET' ? undefined : {})).status).toBe(401)
 })

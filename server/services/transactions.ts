@@ -15,6 +15,11 @@ const select = `
   LEFT JOIN categories c ON c.id = t.category_id`
 const get = (db: Db, id: number) => db.prepare(`${select} WHERE t.id = ?`).get(id) as Transaction
 
+export function getTransaction(db: Db, userId: number, id: number): Transaction {
+  assertOwned(db, userId, 'transactions', id)
+  return get(db, id)
+}
+
 function where(userId: number, f: TransactionFilter) {
   const conds = ['t.user_id = @userId']
   if (f.q) conds.push("(t.note LIKE @like ESCAPE '\\' OR c.name LIKE @like ESCAPE '\\')")
