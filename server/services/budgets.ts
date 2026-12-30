@@ -19,6 +19,10 @@ export function listBudgets(db: Db, userId: number, month: string): Budget[] {
   }))
 }
 
+export function getBudget(db: Db, userId: number, id: number): Budget | undefined {
+  const month = db.prepare('SELECT month FROM budgets WHERE id = ? AND user_id = ?').pluck().get(id, userId) as string | undefined
+  return month === undefined ? undefined : listBudgets(db, userId, month).find((b) => b.id === id)
+}
 export function upsertBudget(db: Db, userId: number, input: BudgetInput): Budget {
   assertCategoryType(db, userId, input.categoryId, 'expense')
   db.prepare(`INSERT INTO budgets (user_id, category_id, month, amount) VALUES (?, ?, ?, ?)

@@ -35,7 +35,7 @@ async function copy(text: string) {
       <li v-for="t in tokens" :key="t.id" class="flex items-center gap-3 py-2">
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-semibold">{{ t.name }}</p>
-          <p class="text-xs text-muted">{{ t.canWrite ? 'Baca dan catat' : 'Hanya baca' }} · {{ t.lastUsedAt ? `terakhir dipakai ${day(t.lastUsedAt)}` : 'belum pernah dipakai' }}</p>
+          <p class="text-xs text-muted">{{ t.canWrite ? 'Baca, catat, ubah, hapus' : 'Hanya baca' }} · {{ t.lastUsedAt ? `terakhir dipakai ${day(t.lastUsedAt)}` : 'belum pernah dipakai' }}</p>
         </div>
         <button class="btn-icon" :aria-label="`Hapus token ${t.name}`" title="Hapus" @click="remove(`/api/tokens/${t.id}`, `token ${t.name}`, 'Agen yang memakai token ini langsung kehilangan akses.')"><Trash2 class="size-4.5" /></button>
       </li>
@@ -51,7 +51,7 @@ async function copy(text: string) {
     <form class="flex flex-col gap-4" method="post" @submit.prevent="create">
       <label class="field">Nama agen<input v-model="form.name" class="input" maxlength="60" placeholder="Hermes" autocomplete="off" required></label>
       <div class="seg" role="group" aria-label="Hak akses">
-        <button type="button" :aria-pressed="form.canWrite" @click="form.canWrite = true">Baca dan catat</button>
+        <button type="button" :aria-pressed="form.canWrite" @click="form.canWrite = true">Baca, catat, ubah, hapus</button>
         <button type="button" :aria-pressed="!form.canWrite" @click="form.canWrite = false">Hanya baca</button>
       </div>
       <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>

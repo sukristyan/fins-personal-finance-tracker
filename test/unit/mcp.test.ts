@@ -134,7 +134,7 @@ test('never reaches another user\'s data', async () => {
 test('a read-only token is not offered any tool that writes', async () => {
   const { client, fail } = await connect(false)
   const { tools } = await client.listTools()
-  expect(tools.map((t) => t.name).sort()).toEqual(['get_report', 'get_summary', 'list_budgets', 'list_categories', 'list_debts', 'list_goals', 'list_investments', 'list_recurring', 'list_transactions', 'list_wallets'])
+  expect(tools.map((t) => t.name).sort()).toEqual(['export_csv', 'get_report', 'get_summary', 'list_budgets', 'list_categories', 'list_debts', 'list_entries', 'list_goals', 'list_investments', 'list_recurring', 'list_transactions', 'list_wallets'])
   expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true)
   await fail('add_transaction', lunch)
 })
@@ -180,4 +180,101 @@ test('tracks investments in rupiah without touching wallets', async () => {
   expect(await ok('list_investments')).toMatchObject([{ platform: 'Bibit', value: 1000 }])
   expect(await ok('get_summary')).toMatchObject({ totalBalance: 1_000_000, totalInvestments: 1000 })
   await fail('add_investment_entry', { investment_id: i.id, type: 'withdraw', amount: 1000.01 })
+})
+
+test('manages recurring transactions', async () => {
+  const { ok, fail } = await connect()
+  const rent = { type: 'expense', amount: 1500.5, wallet: 'Bank Uji', category: 'Makan Uji', frequency: 'monthly', next_date: '2027-01-31', note: 'Kos' }
+  const r = await ok('add_recurring', rent)
+  expect(r).toMatchObject({ amount: 1500.5, walletName: 'Bank Uji', categoryName: 'Makan Uji', nextDate: '2027-01-31', endDate: null, active: true })
+  expect(await ok('update_recurring', { id: r.id, amount: 2000, active: false, end_date: '2027-12-31' })).toMatchObject({ amount: 2000, note: 'Kos', frequency: 'monthly', active: false, endDate: '2027-12-31' })
+  expect(await ok('update_recurring', { id: r.id, end_date: null })).toMatchObject({ endDate: null, active: false })
+  expect(await fail('update_recurring', { id: r.id, type: 'income' })).toMatch(/Kategori/)
+  expect(await ok('update_recurring', { id: r.id, type: 'income', category: 'Gaji Uji', wallet: 'E-Wallet Uji' })).toMatchObject({ type: 'income', categoryName: 'Gaji Uji', walletName: 'E-Wallet Uji' })
+  expect(await fail('add_recurring', { ...rent, wallet: 'BCA' })).toMatch(/Pilihan/)
+  expect(await ok('delete_item', { kind: 'recurring', id: r.id })).toMatchObject({ deleted: { id: r.id, amount: 2000 } })
+  expect(await ok('list_recurring')).toEqual([])
+})
+
+test('a schedule that is already due is recorded right away', async () => {
+  const { ok } = await connect()
+  const today = todayJakarta()
+  const r = await ok('add_recurring', { type: 'expense', amount: 100, wallet: 'Bank Uji', category: 'Makan Uji', frequency: 'monthly', next_date: today })
+  expect(r.nextDate > today).toBe(true)
+  expect((await ok('list_transactions')).total).toBe(1)
+})
+
+test('changes only the given fields of every kind of record', async () => {
+  const { a, ok, fail } = await connect()
+  expect(await ok('update_wallet', { id: a.bank, name: 'BCA' })).toMatchObject({ name: 'BCA', type: 'bank', initialBalance: 1_000_000, archived: false })
+  expect(await ok('update_wallet', { id: a.bank, initial_balance: 10.5, archived: true })).toMatchObject({ name: 'BCA', initialBalance: 10.5, archived: true })
+  expect(await fail('update_wallet', { id: a.bank, name: 'E-Wallet Uji' })).toMatch(/sudah dipakai/)
+  expect(await ok('update_category', { id: a.food, name: 'Jajan' })).toMatchObject({ name: 'Jajan', type: 'expense' })
+  const g = await ok('add_goal', { name: 'G', target_amount: 100, deadline: '2027-05-01' })
+  expect(await ok('update_goal', { id: g.id, target_amount: 200.5 })).toMatchObject({ name: 'G', targetAmount: 200.5, deadline: '2027-05-01' })
+  expect(await ok('update_goal', { id: g.id, deadline: null })).toMatchObject({ deadline: null })
+  const d = await ok('add_debt', { kind: 'debt', person: 'B', amount: 600, due_date: '2027-01-10', note: 'motor' })
+  expect(await ok('update_debt', { id: d.id, tenor: 3 })).toMatchObject({ person: 'B', amount: 600, note: 'motor', installments: [{ amount: 200 }, {}, {}] })
+  const i = await ok('add_investment', { name: 'RD', platform: 'Bibit', kind: 'mutual_fund', value: 50 })
+  expect(await ok('update_investment', { id: i.id, platform: 'Ajaib' })).toMatchObject({ name: 'RD', platform: 'Ajaib', kind: 'mutual_fund', value: 50 })
+})
+
+test('lists and removes individual entries', async () => {
+  const { ok, fail } = await connect()
+  const g = await ok('add_goal', { name: 'G', target_amount: 100 })
+  await ok('add_goal_entry', { goal_id: g.id, amount: 10.5 })
+  const d = await ok('add_debt', { kind: 'debt', person: 'B', amount: 600 })
+  await ok('add_debt_payment', { debt_id: d.id, amount: 20.5 })
+  const i = await ok('add_investment', { name: 'RD', platform: 'Bibit', kind: 'mutual_fund', value: 30.5 })
+  for (const [kind, id, amount] of [['goal', g.id, 10.5], ['debt', d.id, 20.5], ['investment', i.id, 30.5]] as const) {
+    const [entry] = await ok('list_entries', { kind, id })
+    expect(entry).toMatchObject({ amount })
+    await fail('delete_entry', { kind, id, entry_id: entry.id + 1 })
+    expect(await ok('delete_entry', { kind, id, entry_id: entry.id })).toMatchObject({ deleted: { amount } })
+    expect(await ok('list_entries', { kind, id })).toEqual([])
+  }
+})
+
+test('deletes every kind of record, but not one that is still in use', async () => {
+  const { a, ok, fail } = await connect()
+  await ok('add_transaction', lunch)
+  expect(await fail('delete_item', { kind: 'wallet', id: a.bank })).toMatch(/masih dipakai/)
+  const b = await ok('set_budget', { category: 'Makan Uji', amount: 5, month: '2026-11' })
+  const ids = {
+    wallet: a.ewallet, category: a.salary, budget: b.id,
+    goal: (await ok('add_goal', { name: 'G', target_amount: 1 })).id,
+    debt: (await ok('add_debt', { kind: 'debt', person: 'B', amount: 1 })).id,
+    investment: (await ok('add_investment', { name: 'RD', platform: 'Bibit', kind: 'gold' })).id,
+  }
+  for (const [kind, id] of Object.entries(ids)) {
+    expect((await ok('delete_item', { kind, id })).deleted).toMatchObject({ id })
+    await fail('delete_item', { kind, id })
+  }
+})
+
+test('exports and imports CSV', async () => {
+  const { ok, fail } = await connect()
+  await ok('add_transaction', { ...lunch, amount: 25.5 })
+  const { csv } = await ok('export_csv', { from: todayJakarta() })
+  expect(csv).toContain(',25.5,')
+  expect(await ok('import_csv', { csv })).toEqual({ imported: 1 })
+  expect((await ok('list_transactions')).total).toBe(2)
+  expect(await fail('import_csv', { csv: 'salah' })).toMatch(/Kolom CSV/)
+})
+
+test('new tools never reach another user\'s data', async () => {
+  const { a, ok, other } = await connect()
+  const g = await ok('add_goal', { name: 'G', target_amount: 100 })
+  await ok('add_goal_entry', { goal_id: g.id, amount: 10 })
+  const [e] = await ok('list_entries', { kind: 'goal', id: g.id })
+  const r = await ok('add_recurring', { type: 'expense', amount: 1, wallet: 'Bank Uji', category: 'Makan Uji', frequency: 'daily', next_date: '2027-06-01' })
+  const d = await ok('add_debt', { kind: 'debt', person: 'B', amount: 1 })
+  const i = await ok('add_investment', { name: 'RD', platform: 'Bibit', kind: 'gold' })
+  await other.fail('list_entries', { kind: 'goal', id: g.id })
+  await other.fail('delete_entry', { kind: 'goal', id: g.id, entry_id: e.id })
+  const ids = { wallet: a.ewallet, category: a.salary, goal: g.id, debt: d.id, investment: i.id, recurring: r.id }
+  for (const [kind, id] of Object.entries(ids)) {
+    expect(await other.fail('delete_item', { kind, id })).toMatch(/tidak ditemukan/)
+    expect(await other.fail(`update_${kind}`, { id, note: 'x' })).toMatch(/tidak ditemukan/)
+  }
 })

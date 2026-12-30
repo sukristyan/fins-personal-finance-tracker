@@ -76,6 +76,8 @@ mcp_servers:
       Authorization: "Bearer ${MCP_FINS_API_KEY}"
 ```
 
+Semua data keuangan bisa dibaca, dicatat, diubah, dan dihapus lewat MCP. Akun, password, dan token hanya bisa diatur di aplikasi.
+
 Token "Hanya baca" tidak mendapat alat untuk mencatat atau menghapus. Pakai HTTPS jika Hermes dan Fins tidak berada di mesin yang sama.
 
 ## Pengujian
