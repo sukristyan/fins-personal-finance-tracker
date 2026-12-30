@@ -53,7 +53,7 @@ const saveEntry = () => run(async () => {
   <div>
     <PageHeader title="Target tabungan" text="Setoran di sini adalah catatan terpisah dan tidak mengubah saldo dompet."><button class="btn btn-primary" @click="edit(null)"><Plus class="size-4" />Tambah target</button></PageHeader>
     <DataState :status="status" :has-data="!!data" :empty="!data?.length" empty-title="Belum ada target" empty-text="Buat target untuk sesuatu yang ingin kamu capai, lalu catat setorannya sedikit demi sedikit." @retry="refresh()">
-      <ul class="stagger grid gap-4 md:grid-cols-2">
+      <ul class="stagger grid grid-cols-1 gap-4 md:grid-cols-2">
         <li v-for="g in data" :key="g.id" class="card p-4">
           <div class="flex items-center">
             <h2 class="min-w-0 flex-1 truncate">{{ g.name }}</h2>

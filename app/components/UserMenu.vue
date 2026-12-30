@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Camera, ChevronDown, LogOut, Settings } from 'lucide-vue-next'
+import { Camera, ChevronDown, LogOut, Settings, Smartphone } from 'lucide-vue-next'
 
 const user = useUser()
 const editing = useAvatarEditor()
@@ -26,6 +26,7 @@ const leave = () => signOut().catch((e) => toast(errorMessage(e), true))
         </div>
       </div>
       <button type="button" class="menu-item" @click="close(); editing = true"><Camera class="size-4.5 text-muted" />Ganti foto</button>
+      <button type="button" class="browser-only menu-item" @click="close(); installApp()"><Smartphone class="size-4.5 text-muted" />Pasang aplikasi</button>
       <NuxtLink to="/pengaturan" class="menu-item" @click="close"><Settings class="size-4.5 text-muted" />Pengaturan</NuxtLink>
       <button type="button" class="menu-item text-danger" @click="close(); leave()"><LogOut class="size-4.5" />Keluar</button>
     </div>

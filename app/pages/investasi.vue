@@ -61,7 +61,7 @@ async function removeEntry(e: InvestmentEntry) {
     <PageHeader title="Tabungan & investasi" text="Dicatat terpisah: tidak masuk daftar dompet dan tidak mengubah saldonya."><button class="btn btn-primary" @click="edit(null)"><Plus class="size-4" />Tambah investasi</button></PageHeader>
     <DataState :status="status" :has-data="!!data" :empty="!data?.length" empty-title="Belum ada tabungan atau investasi" empty-text="Tambahkan yang kamu punya di tiap aplikasi, lalu perbarui nilainya kapan saja." @retry="refresh()">
       <p class="mb-3 text-sm text-muted">Total nilai: <strong class="text-ink">{{ formatRupiah(sum('value')) }}</strong> · Untung/rugi: <strong :class="tone(sum('gain'))">{{ signed(sum('gain')) }}</strong></p>
-      <ul class="stagger grid gap-4 md:grid-cols-2">
+      <ul class="stagger grid grid-cols-1 gap-4 md:grid-cols-2">
         <li v-for="i in data" :key="i.id" class="card flex flex-col p-4">
           <div class="flex items-center">
             <h2 class="min-w-0 flex-1 truncate">{{ i.name }}</h2>

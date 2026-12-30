@@ -91,6 +91,7 @@ npm run typecheck
 ## Struktur
 
 - `app/`: tampilan
+- `public/`: ikon, manifest, dan service worker supaya aplikasi bisa dipasang
 - `server/services/`: logika bisnis, menerima `db` dan `userId`
 - `server/api/`: endpoint HTTP
 - `server/db/`: skema SQLite

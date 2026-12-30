@@ -57,7 +57,7 @@ async function destroy() {
     <form class="flex flex-col gap-4" method="post" @submit.prevent="save">
       <SegTabs :model-value="form.type" :options="toOptions(txTypes)" label="Tipe transaksi" @update:model-value="setType" />
       <label class="field">Jumlah<MoneyInput v-model="form.amount" /></label>
-      <div class="grid gap-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label class="field">{{ form.type === 'transfer' ? 'Dari dompet' : 'Dompet' }}
           <select v-model="form.walletId" class="input" required>
             <option v-for="w in usable" :key="w.id" :value="w.id">{{ w.name }}</option>

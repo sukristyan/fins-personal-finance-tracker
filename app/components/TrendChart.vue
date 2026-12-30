@@ -5,6 +5,9 @@ import type { MonthTotal } from '#shared/types'
 
 const props = defineProps<{ data: MonthTotal[] }>()
 const active = ref<number | null>(null)
+const scroller = ref<HTMLElement>()
+// Kalau tidak muat, bulan terbaru yang terlihat lebih dulu.
+onMounted(() => { if (scroller.value) scroller.value.scrollLeft = scroller.value.scrollWidth })
 const top = computed(() => {
   const max = Math.max(400, ...props.data.flatMap((d) => [d.income, d.expense]))
   const unit = 10 ** Math.floor(Math.log10(max))
@@ -26,8 +29,8 @@ const height = (n: number) => ({ height: `${(n / top.value) * 100}%`, minHeight:
       <div class="relative mr-2 h-48 w-12 shrink-0 text-right text-[11px] text-muted tabular-nums" aria-hidden="true">
         <span v-for="t in ticks" :key="t.p" class="absolute right-0 -translate-y-1/2" :style="{ top: `${(1 - t.p) * 100}%` }">{{ compact(t.value) }}</span>
       </div>
-      <div class="-mt-2 min-w-0 flex-1 overflow-x-auto pt-2">
-        <div class="relative h-48" :style="{ minWidth: `${data.length * 36}px` }">
+      <div ref="scroller" class="-mt-2 min-w-0 flex-1 overflow-x-auto pt-2">
+        <div class="relative h-48" :style="{ minWidth: `${data.length * 24}px` }">
           <div v-for="t in ticks" :key="t.p" class="absolute inset-x-0 h-px bg-line" :style="{ top: `${(1 - t.p) * 100}%` }" />
           <div class="absolute inset-0 flex">
             <button
@@ -41,7 +44,7 @@ const height = (n: number) => ({ height: `${(n / top.value) * 100}%`, minHeight:
             </button>
           </div>
         </div>
-        <div class="mt-2 flex text-center text-[11px] text-muted" :style="{ minWidth: `${data.length * 36}px` }" aria-hidden="true">
+        <div class="mt-2 flex text-center text-[11px] text-muted" :style="{ minWidth: `${data.length * 24}px` }" aria-hidden="true">
           <span v-for="(d, i) in data" :key="d.month" class="flex-1">{{ shortMonth(d.month) }}<br><span v-if="showYear(i)">{{ d.month.slice(0, 4) }}</span></span>
         </div>
       </div>

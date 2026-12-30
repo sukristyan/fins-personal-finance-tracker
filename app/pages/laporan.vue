@@ -43,12 +43,12 @@ function openImport() { file.value = undefined; error.value = ''; open.value = t
     </PageHeader>
     <div class="mb-4 grid grid-cols-2 gap-3 sm:max-w-xl sm:grid-cols-3">
       <label class="field col-span-2 sm:col-span-1"><span class="text-xs text-muted">Periode</span><select v-model="preset" class="input"><option v-for="(p, k) in presets" :key="k" :value="k">{{ p.label }}</option><option value="custom">Pilih tanggal</option></select></label>
-      <label class="field"><span class="text-xs text-muted">Dari</span><input v-model="range.from" type="date" class="input" @input="preset = 'custom'"></label>
-      <label class="field"><span class="text-xs text-muted">Sampai</span><input v-model="range.to" type="date" class="input" @input="preset = 'custom'"></label>
+      <label class="field max-[22.5rem]:col-span-2"><span class="text-xs text-muted">Dari</span><input v-model="range.from" type="date" class="input" @input="preset = 'custom'"></label>
+      <label class="field max-[22.5rem]:col-span-2"><span class="text-xs text-muted">Sampai</span><input v-model="range.to" type="date" class="input" @input="preset = 'custom'"></label>
     </div>
     <p v-if="rangeError" role="alert" class="mb-4 text-sm text-danger">{{ rangeError }}</p>
     <DataState skeleton="report" v-else :status="status" :has-data="!!last" @retry="refresh()">
-      <div v-if="last" class="grid gap-4 md:grid-cols-2 transition-opacity" :class="{ 'opacity-60': status === 'pending' }">
+      <div v-if="last" class="grid grid-cols-1 gap-4 md:grid-cols-2 transition-opacity" :class="{ 'opacity-60': status === 'pending' }">
         <dl class="card grid gap-4 p-5 sm:grid-cols-3 md:col-span-2">
           <div><dt class="text-xs text-muted">Pemasukan</dt><dd class="text-xl font-bold">{{ formatRupiah(last.income) }}</dd></div>
           <div><dt class="text-xs text-muted">Pengeluaran</dt><dd class="text-xl font-bold">{{ formatRupiah(last.expense) }}</dd></div>

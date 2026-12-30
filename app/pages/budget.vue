@@ -37,7 +37,7 @@ const badge = { ok: ['Aman', 'bg-brand-soft text-ink'], warning: ['Hampir habis'
       <button class="btn-icon" aria-label="Bulan berikutnya" @click="month = shiftMonth(month, 1)"><ChevronRight class="size-5" /></button>
     </div>
     <DataState :status="status" :has-data="!!data" :empty="!data?.length" empty-title="Belum ada budget bulan ini" empty-text="Tetapkan batas pengeluaran per kategori. Kamu akan diberi tahu saat pemakaian mencapai 80%." @retry="refresh()">
-      <ul class="stagger grid gap-4 md:grid-cols-2">
+      <ul class="stagger grid grid-cols-1 gap-4 md:grid-cols-2">
         <li v-for="b in data" :key="b.id" class="card p-4">
           <div class="flex items-center gap-2">
             <h2 class="min-w-0 flex-1 truncate text-sm">{{ b.categoryName }}</h2>

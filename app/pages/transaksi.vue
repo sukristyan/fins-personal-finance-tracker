@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, Download, Plus } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Download, Plus, SlidersHorizontal } from 'lucide-vue-next'
 
 const route = useRoute()
 const search = ref('')
@@ -20,6 +20,8 @@ const last = useLatest(data)
 const pages = computed(() => Math.max(1, Math.ceil((last.value?.total ?? 0) / perPage)))
 watch(pages, (n) => { if (page.value > n) page.value = n })
 const filtered = computed(() => Object.keys(query.value).length > 0)
+const more = ref(false)
+const active = computed(() => Object.keys(query.value).filter((k) => k !== 'q').length)
 const exportUrl = computed(() => `/api/export?${new URLSearchParams(query.value)}`)
 function reset() {
   search.value = ''
@@ -31,15 +33,18 @@ function reset() {
   <div>
     <PageHeader title="Transaksi">
       <a class="btn" :href="exportUrl" download><Download class="size-4" />Ekspor CSV</a>
-      <button class="btn btn-primary" @click="openTransaction()"><Plus class="size-4" />Catat</button>
+      <button class="btn btn-primary max-md:hidden" @click="openTransaction()"><Plus class="size-4" />Catat</button>
     </PageHeader>
-    <div class="mb-4 grid grid-cols-2 gap-3 md:grid-cols-6">
-      <label class="field col-span-2 md:col-span-6"><span class="sr-only">Cari</span><input v-model="search" type="search" class="input" placeholder="Cari catatan atau kategori"></label>
-      <label class="field"><span class="text-xs text-muted">Tipe</span><select v-model="filter.type" class="input"><option value="">Semua</option><option v-for="(l, k) in txTypes" :key="k" :value="k">{{ l }}</option></select></label>
-      <label class="field"><span class="text-xs text-muted">Dompet</span><select v-model="filter.walletId" class="input"><option value="">Semua</option><option v-for="w in wallets" :key="w.id" :value="String(w.id)">{{ w.name }}</option></select></label>
-      <label class="field col-span-2 md:col-span-2"><span class="text-xs text-muted">Kategori</span><select v-model="filter.categoryId" class="input"><option value="">Semua</option><option v-for="c in categories" :key="c.id" :value="String(c.id)">{{ c.name }}</option></select></label>
-      <label class="field"><span class="text-xs text-muted">Dari</span><input v-model="filter.from" type="date" class="input" :max="filter.to || undefined"></label>
-      <label class="field"><span class="text-xs text-muted">Sampai</span><input v-model="filter.to" type="date" class="input" :min="filter.from || undefined"></label>
+    <div class="mb-3 flex gap-2">
+      <label class="field flex-1"><span class="sr-only">Cari</span><input v-model="search" type="search" class="input" placeholder="Cari catatan atau kategori"></label>
+      <button type="button" class="btn sm:hidden" :aria-expanded="more" aria-controls="filter" @click="more = !more"><SlidersHorizontal class="size-4" />Filter<span v-if="active" class="badge bg-brand text-brand-ink">{{ active }}</span></button>
+    </div>
+    <div id="filter" class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-6 xl:grid-cols-12" :class="{ 'max-sm:hidden': !more }">
+      <label class="field sm:col-span-2"><span class="text-xs text-muted">Tipe</span><select v-model="filter.type" class="input"><option value="">Semua</option><option v-for="(l, k) in txTypes" :key="k" :value="k">{{ l }}</option></select></label>
+      <label class="field sm:col-span-2"><span class="text-xs text-muted">Dompet</span><select v-model="filter.walletId" class="input"><option value="">Semua</option><option v-for="w in wallets" :key="w.id" :value="String(w.id)">{{ w.name }}</option></select></label>
+      <label class="field col-span-2"><span class="text-xs text-muted">Kategori</span><select v-model="filter.categoryId" class="input"><option value="">Semua</option><option v-for="c in categories" :key="c.id" :value="String(c.id)">{{ c.name }}</option></select></label>
+      <label class="field max-[22.5rem]:col-span-2 sm:col-span-3"><span class="text-xs text-muted">Dari</span><input v-model="filter.from" type="date" class="input" :max="filter.to || undefined"></label>
+      <label class="field max-[22.5rem]:col-span-2 sm:col-span-3"><span class="text-xs text-muted">Sampai</span><input v-model="filter.to" type="date" class="input" :min="filter.from || undefined"></label>
     </div>
     <DataState skeleton="list"
       :status="status" :has-data="!!last" :empty="!last?.total"

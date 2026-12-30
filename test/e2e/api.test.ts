@@ -186,3 +186,30 @@ test('a profile photo is uploaded, shown in the topbar, private to its owner, an
   expect((await call(cookie, 'DELETE', '/api/auth/avatar')).json().avatar).toBeNull()
   expect((await call(cookie, 'GET', avatar)).status).toBe(404)
 })
+
+test('the app can be installed: manifest, icons, service worker and offline page are public', async () => {
+  const html = await $fetch<string>('/login')
+  expect(html).toContain('rel="manifest"')
+  expect(html).toContain('rel="apple-touch-icon"')
+  const res = await fetch('/manifest.webmanifest')
+  expect(res.headers.get('content-type')).toContain('application/manifest+json')
+  const manifest = await res.json() as { display: string; start_url: string; icons: { src: string; sizes: string; purpose?: string }[] }
+  expect(manifest).toMatchObject({ display: 'standalone', start_url: '/' })
+  expect(manifest.icons.some((i) => i.purpose === 'maskable')).toBe(true)
+  for (const icon of [...manifest.icons, { src: '/icons/apple-touch-icon.png', sizes: '180x180' }]) {
+    const file = Buffer.from(await (await fetch(icon.src)).arrayBuffer())
+    expect(`${file.readUInt32BE(16)}x${file.readUInt32BE(20)}`).toBe(icon.sizes)
+  }
+  expect((await fetch('/sw.js')).headers.get('content-type')).toContain('javascript')
+  expect((await fetch('/offline.html')).status).toBe(200)
+})
+
+test('on small screens every page is reachable from exactly one place', async () => {
+  const { cookie } = await account('menu@x.id')
+  const html = (await call(cookie, 'GET', '/dompet')).text
+  const bottom = html.match(/<nav aria-label="Menu bawah".*?<\/nav>/s)![0]
+  for (const label of ['Dashboard', 'Transaksi', 'Catat', 'Laporan', 'Lainnya']) expect(bottom).toContain(label)
+  // Dompet ada di dalam "Lainnya", jadi tab itulah yang ditandai aktif.
+  expect(bottom).toMatch(/aria-current="true"[^>]*>(?:(?!<\/button>).)*Lainnya/s)
+  expect(html).toContain('aria-label="Ganti tema"')
+})

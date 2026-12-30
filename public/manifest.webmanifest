@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "Fins - Pencatatan keuangan",
+  "short_name": "Fins",
+  "description": "Pencatatan keuangan pribadi",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#14564a",
+  "theme_color": "#14564a",
+  "categories": ["finance"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Transaksi", "url": "/transaksi" },
+    { "name": "Laporan", "url": "/laporan" }
+  ]
+}

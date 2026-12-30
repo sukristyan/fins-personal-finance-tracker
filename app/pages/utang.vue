@@ -74,7 +74,7 @@ const savePay = () => run(async () => {
       :empty-text="kind === 'debt' ? 'Catat uang yang kamu pinjam dari orang lain di sini.' : 'Catat uang yang dipinjam orang lain darimu di sini.'" @retry="refresh()"
     >
       <p class="mb-3 text-sm text-muted">{{ kind === 'debt' ? 'Sisa yang harus dibayar' : 'Sisa yang akan diterima' }}: <strong class="text-ink">{{ formatRupiah(outstanding(kind)) }}</strong></p>
-      <ul class="stagger grid gap-4 md:grid-cols-2">
+      <ul class="stagger grid grid-cols-1 gap-4 md:grid-cols-2">
         <li v-for="d in shown" :key="d.id" class="card p-4">
           <div class="flex items-center">
             <h2 class="min-w-0 flex-1 truncate">{{ d.person }}</h2>

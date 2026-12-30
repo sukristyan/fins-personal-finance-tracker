@@ -42,11 +42,13 @@ const save = () => run(async () => {
     <DataState skeleton="list" :status="status" :has-data="!!data" :empty="!data?.length" empty-title="Belum ada jadwal" empty-text="Cocok untuk gaji, sewa, cicilan, dan langganan yang nilainya tetap." @retry="refresh()">
       <ul class="card divide-y divide-line">
         <li v-for="r in data" :key="r.id" class="flex items-center gap-1 py-3 pr-2 pl-4">
-          <div class="min-w-0 flex-1">
-            <p class="flex items-center gap-2"><span class="truncate text-sm font-semibold">{{ r.note || r.categoryName }}</span><span v-if="!r.active" class="badge bg-sunken text-muted">Berhenti</span></p>
-            <p class="text-xs text-muted">{{ frequencies[r.frequency] }} · {{ r.walletName }}<template v-if="r.active"> · berikutnya {{ formatDate(r.nextDate) }}</template></p>
+          <div class="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+            <div class="min-w-0 sm:flex-1">
+              <p class="flex items-center gap-2"><span class="truncate text-sm font-semibold">{{ r.note || r.categoryName }}</span><span v-if="!r.active" class="badge bg-sunken text-muted">Berhenti</span></p>
+              <p class="text-xs text-muted">{{ frequencies[r.frequency] }} · {{ r.walletName }}<template v-if="r.active"> · berikutnya {{ formatDate(r.nextDate) }}</template></p>
+            </div>
+            <span class="text-sm font-semibold tabular-nums" :class="{ 'text-brand': r.type === 'income' }">{{ r.type === 'income' ? '+' : '−' }}{{ formatRupiah(r.amount) }}</span>
           </div>
-          <span class="text-sm font-semibold tabular-nums" :class="{ 'text-brand': r.type === 'income' }">{{ r.type === 'income' ? '+' : '−' }}{{ formatRupiah(r.amount) }}</span>
           <button class="btn-icon" :aria-label="`Ubah ${r.note || r.categoryName}`" @click="edit(r)"><Pencil class="size-4" /></button>
           <button class="btn-icon btn-icon-danger -ml-2" :aria-label="`Hapus ${r.note || r.categoryName}`" @click="remove(`/api/recurring/${r.id}`, 'jadwal ini', 'Transaksi yang sudah tercatat tetap ada.')"><Trash2 class="size-4" /></button>
         </li>
@@ -56,7 +58,7 @@ const save = () => run(async () => {
       <form class="flex flex-col gap-4" method="post" @submit.prevent="save">
         <SegTabs :model-value="form.type" :options="[['expense', txTypes.expense], ['income', txTypes.income]]" label="Tipe" @update:model-value="setType" />
         <label class="field">Jumlah<MoneyInput v-model="form.amount" /></label>
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label class="field">Dompet<select v-model="form.walletId" class="input" required><option v-for="w in usable" :key="w.id" :value="w.id">{{ w.name }}</option></select></label>
           <label class="field">Kategori<select v-model="form.categoryId" class="input" required><option :value="null" disabled>Pilih kategori</option><option v-for="c in options" :key="c.id" :value="c.id">{{ c.name }}</option></select></label>
           <label class="field sm:col-span-2">Frekuensi<select v-model="form.frequency" class="input"><option v-for="(l, k) in frequencies" :key="k" :value="k">{{ l }}</option></select></label>

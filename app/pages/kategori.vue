@@ -28,7 +28,7 @@ const save = () => run(async () => {
   <div>
     <PageHeader title="Kategori"><button class="btn btn-primary" @click="edit(null)"><Plus class="size-4" />Tambah kategori</button></PageHeader>
     <DataState skeleton="groups" :status="status" :has-data="!!data" @retry="refresh()">
-      <div class="grid items-start gap-4 md:grid-cols-2">
+      <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         <section v-for="g in groups" :key="g.type" class="card">
           <h2 class="px-4 pt-4 pb-2">{{ txTypes[g.type] }}</h2>
           <ul class="divide-y divide-line">
