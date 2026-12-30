@@ -5,6 +5,8 @@ const user = useUser()
 const route = useRoute()
 const menu = ref(false)
 const { collapsed } = useSidebar()
+const { version, commit } = useRuntimeConfig().public
+const build = commit ? `Versi ${version}, commit ${commit}` : `Versi ${version}`
 const nav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/transaksi', label: 'Transaksi', icon: ArrowLeftRight },
@@ -41,6 +43,7 @@ const leave = () => signOut().catch((e) => toast(errorMessage(e), true))
         <span v-if="!collapsed" class="min-w-0 flex-1 truncate text-sm font-semibold">{{ user?.name }}</span>
         <button class="btn-icon" aria-label="Keluar" title="Keluar" @click="leave"><LogOut class="size-4.5" /></button>
       </div>
+      <p class="pt-1 text-muted" :class="collapsed ? 'text-center text-[10px]' : 'pl-3 text-xs'" :title="build">v{{ version }}<template v-if="commit"><br v-if="collapsed"><template v-else> · </template><span class="font-mono">{{ commit }}</span></template></p>
     </aside>
 
     <main class="mx-auto w-full max-w-5xl min-w-0 px-4 pt-6 pb-28 lg:px-8 lg:pt-8 lg:pb-12"><slot /></main>
@@ -62,6 +65,7 @@ const leave = () => signOut().catch((e) => toast(errorMessage(e), true))
         <NuxtLink v-for="n in nav" :key="n.to" :to="n.to" class="btn justify-start!" @click="menu = false"><component :is="n.icon" class="size-4.5" />{{ n.label }}</NuxtLink>
       </nav>
       <button class="btn mt-4 w-full" @click="leave"><LogOut class="size-4" />Keluar</button>
+      <p class="mt-3 text-center text-xs text-muted">{{ build }}</p>
     </AppModal>
     <TransactionForm />
     <ConfirmDialog />

@@ -21,6 +21,8 @@ npm run build
 node .output/server/index.mjs
 ```
 
+Versi (dari `package.json`) dan commit yang tampil di sidebar dibaca saat build. Jika build dilakukan tanpa folder `.git`, isi variabel `FINS_COMMIT`.
+
 Pakai HTTPS bila aplikasi diakses lewat internet. Jika ada reverse proxy di depannya, teruskan header `Host` (atau `X-Forwarded-Host`) dan `X-Forwarded-Proto`.
 
 ## Database

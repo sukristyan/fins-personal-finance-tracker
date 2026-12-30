@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,6 +7,7 @@ import { $fetch, fetch, setup, url } from '@nuxt/test-utils/e2e'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { afterAll, expect, test } from 'vitest'
+import { version } from '../../package.json'
 
 const dir = mkdtempSync(join(tmpdir(), 'fins-e2e-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -130,4 +132,12 @@ test('the sidebar is open by default and stays collapsed once the user closes it
   const collapsed = (await call(`${cookie}; fins_sidebar=true`, 'GET', '/')).text
   expect(collapsed).toContain('aria-label="Buka sidebar"')
   expect(collapsed).toContain('title="Utang &amp; piutang"')
+})
+
+test('the sidebar shows the running version and commit', async () => {
+  const { cookie } = await account('g@x.id')
+  const commit = execSync('git rev-parse --short=7 HEAD').toString().trim()
+  for (const extra of ['', '; fins_sidebar=true']) {
+    expect((await call(cookie + extra, 'GET', '/')).text).toContain(`title="Versi ${version}, commit ${commit}"`)
+  }
 })

@@ -1,4 +1,16 @@
+import { execSync } from 'node:child_process'
 import tailwindcss from '@tailwindcss/vite'
+import { version } from './package.json'
+
+// Dibaca saat build. FINS_COMMIT untuk build tanpa folder .git, misalnya di Docker.
+function commit(): string {
+  if (process.env.FINS_COMMIT) return process.env.FINS_COMMIT.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return ''
+  }
+}
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
@@ -17,5 +29,6 @@ export default defineNuxtConfig({
       ],
     },
   },
+  runtimeConfig: { public: { version, commit: commit() } },
   typescript: { strict: true },
 })
