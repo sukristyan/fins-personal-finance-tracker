@@ -84,11 +84,11 @@ test('an agent connects over MCP with a token until the token is revoked', async
   expect((await call(cookie, 'POST', '/api/transactions', input)).status).toBe(200)
 })
 
-const resources = ['wallets', 'categories', 'transactions', 'goals', 'debts', 'recurring']
+const resources = ['wallets', 'categories', 'transactions', 'goals', 'investments', 'debts', 'recurring']
 test.each([
   ...resources.flatMap((r) => [['GET', `/api/${r}`], ['POST', `/api/${r}`], ['PUT', `/api/${r}/1`], ['DELETE', `/api/${r}/1`]]),
   ['GET', '/api/budgets?month=2027-01'], ['PUT', '/api/budgets'], ['DELETE', '/api/budgets/1'],
-  ['GET', '/api/goals/1/entries'], ['POST', '/api/goals/1/entries'], ['GET', '/api/debts/1/payments'], ['POST', '/api/debts/1/payments'],
+  ['GET', '/api/goals/1/entries'], ['GET', '/api/investments/1/entries'], ['POST', '/api/investments/1/entries'], ['DELETE', '/api/investments/1/entries/1'], ['POST', '/api/goals/1/entries'], ['GET', '/api/debts/1/payments'], ['POST', '/api/debts/1/payments'],
   ['DELETE', '/api/goals/1/entries/1'], ['DELETE', '/api/debts/1/payments/1'], ['GET', '/api/dashboard'], ['GET', '/api/reports'], ['GET', '/api/export'], ['POST', '/api/import'],
   ['GET', '/api/auth/me'], ['GET', '/api/tokens'], ['POST', '/api/tokens'], ['DELETE', '/api/tokens/1'], ['POST', '/api/mcp'], ['PUT', '/api/auth/profile'], ['PUT', '/api/auth/password'],
 ])('%s %s needs a session', async (method, path) => {

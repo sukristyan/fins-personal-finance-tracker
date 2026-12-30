@@ -3,7 +3,7 @@ import { AppError, notFound } from '../utils/errors'
 
 const labels = {
   wallets: 'Dompet', categories: 'Kategori', transactions: 'Transaksi', budgets: 'Budget',
-  goals: 'Target', debts: 'Catatan utang', recurring: 'Transaksi berulang', api_tokens: 'Token',
+  goals: 'Target', investments: 'Investasi', debts: 'Catatan utang', recurring: 'Transaksi berulang', api_tokens: 'Token',
 } as const
 export type OwnedTable = keyof typeof labels
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeftRight, ChartColumn, Gauge, HandCoins, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Repeat, Settings, Tags, Target, Wallet } from 'lucide-vue-next'
+import { ArrowLeftRight, ChartColumn, Gauge, HandCoins, LayoutDashboard, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Repeat, Settings, Tags, Target, TrendingUp, Wallet } from 'lucide-vue-next'
 
 const user = useUser()
 const route = useRoute()
@@ -13,13 +13,14 @@ const nav = [
   { to: '/dompet', label: 'Dompet', icon: Wallet },
   { to: '/budget', label: 'Budget', icon: Gauge },
   { to: '/target', label: 'Target', icon: Target },
+  { to: '/investasi', label: 'Investasi', icon: TrendingUp },
   { to: '/utang', label: 'Utang & piutang', icon: HandCoins },
   { to: '/berulang', label: 'Berulang', icon: Repeat },
   { to: '/laporan', label: 'Laporan', icon: ChartColumn },
   { to: '/kategori', label: 'Kategori', icon: Tags },
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
 ]
-const bottom = [nav[0]!, nav[1]!, nav[7]!]
+const bottom = nav.filter((n) => ['/', '/transaksi', '/laporan'].includes(n.to))
 watch(() => route.fullPath, () => { menu.value = false })
 const leave = () => signOut().catch((e) => toast(errorMessage(e), true))
 </script>

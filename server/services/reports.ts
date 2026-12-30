@@ -2,6 +2,7 @@ import { monthRange, shiftMonth } from '#shared/dates'
 import type { CategoryTotal, Dashboard, MonthTotal, Report } from '#shared/types'
 import type { Db } from '../db'
 import { listBudgets } from './budgets'
+import { listInvestments } from './investments'
 import { listTransactions } from './transactions'
 import { listWallets } from './wallets'
 
@@ -34,6 +35,7 @@ export function getDashboard(db: Db, userId: number, today: string): Dashboard {
   const current = getReport(db, userId, monthRange(month))
   return {
     totalBalance: listWallets(db, userId).reduce((s, w) => s + w.balance, 0),
+    totalInvestments: listInvestments(db, userId).reduce((s, i) => s + i.value, 0),
     month: { income: current.income, expense: current.expense },
     trend: getReport(db, userId, { from: `${shiftMonth(month, -5)}-01`, to: monthRange(month).to }).byMonth,
     byCategory: current.byCategory.filter((c) => c.type === 'expense'),

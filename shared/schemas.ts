@@ -76,6 +76,19 @@ export const debtSchema = z.object({
   note,
 }).refine((d) => d.tenor === 1 || d.dueDate, 'Tanggal tagihan pertama wajib diisi untuk tenor lebih dari 1 bulan')
 export const debtPaymentSchema = z.object({ amount, date })
+export const investmentSchema = z.object({
+  name: text('Nama', 80),
+  platform: text('Aplikasi atau tempat', 60),
+  kind: z.enum(['savings', 'deposit', 'mutual_fund', 'stock', 'bond', 'gold', 'crypto', 'other'], { error: 'Jenis tidak valid' }),
+  note,
+})
+const amountOrZero = z.number({ error: 'Jumlah wajib diisi' }).int('Jumlah maksimal 2 angka di belakang koma').min(0, 'Jumlah tidak boleh minus').max(MAX_AMOUNT, 'Jumlah terlalu besar')
+export const investmentCreateSchema = investmentSchema.extend({ capital: amountOrZero.nullish(), value: amountOrZero.nullish() })
+export const investmentEntrySchema = z.object({
+  type: z.enum(['deposit', 'withdraw', 'value'], { error: 'Jenis catatan tidak valid' }),
+  amount: amountOrZero,
+  date: date.refine((d) => d <= todayJakarta(), 'Tanggal tidak boleh setelah hari ini'),
+}).refine((e) => e.type === 'value' || e.amount > 0, 'Jumlah harus lebih dari 0')
 export const recurringSchema = z.object({
   type: flow,
   amount,
@@ -106,4 +119,7 @@ export type GoalInput = z.output<typeof goalSchema>
 export type GoalEntryInput = z.output<typeof goalEntrySchema>
 export type DebtInput = z.output<typeof debtSchema>
 export type DebtPaymentInput = z.output<typeof debtPaymentSchema>
+export type InvestmentInput = z.output<typeof investmentSchema>
+export type InvestmentCreateInput = z.output<typeof investmentCreateSchema>
+export type InvestmentEntryInput = z.output<typeof investmentEntrySchema>
 export type RecurringInput = z.output<typeof recurringSchema>

@@ -134,7 +134,7 @@ test('never reaches another user\'s data', async () => {
 test('a read-only token is not offered any tool that writes', async () => {
   const { client, fail } = await connect(false)
   const { tools } = await client.listTools()
-  expect(tools.map((t) => t.name).sort()).toEqual(['get_report', 'get_summary', 'list_budgets', 'list_categories', 'list_debts', 'list_goals', 'list_recurring', 'list_transactions', 'list_wallets'])
+  expect(tools.map((t) => t.name).sort()).toEqual(['get_report', 'get_summary', 'list_budgets', 'list_categories', 'list_debts', 'list_goals', 'list_investments', 'list_recurring', 'list_transactions', 'list_wallets'])
   expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true)
   await fail('add_transaction', lunch)
 })
@@ -170,4 +170,14 @@ test('records a debt with a tenor and lists its bills in rupiah', async () => {
   const d = await ok('add_debt', { kind: 'debt', person: 'Bank', amount: 600_000, tenor: 6, due_date: '2027-01-10' })
   expect(d).toMatchObject({ tenor: 6, nextDue: '2027-01-10' })
   expect(d.installments[5]).toEqual({ number: 6, dueDate: '2027-06-10', amount: 100_000, paid: 0 })
+})
+
+test('tracks investments in rupiah without touching wallets', async () => {
+  const { ok, fail } = await connect()
+  const i = await ok('add_investment', { name: 'Reksa dana', platform: 'Bibit', kind: 'mutual_fund', capital: 1000.5, value: 1100.75 })
+  expect(i).toMatchObject({ value: 1100.75, deposited: 1000.5, gain: 100.25 })
+  expect(await ok('add_investment_entry', { investment_id: i.id, type: 'withdraw', amount: 100.75 })).toMatchObject({ value: 1000, withdrawn: 100.75 })
+  expect(await ok('list_investments')).toMatchObject([{ platform: 'Bibit', value: 1000 }])
+  expect(await ok('get_summary')).toMatchObject({ totalBalance: 1_000_000, totalInvestments: 1000 })
+  await fail('add_investment_entry', { investment_id: i.id, type: 'withdraw', amount: 1000.01 })
 })

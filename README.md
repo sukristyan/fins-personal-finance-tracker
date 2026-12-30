@@ -1,6 +1,6 @@
 # Fins
 
-Aplikasi pencatatan keuangan pribadi: dompet, transaksi, budget, target tabungan, utang/piutang, transaksi berulang, laporan, dan CSV. Dibuat dengan Nuxt dan SQLite.
+Aplikasi pencatatan keuangan pribadi: dompet, transaksi, budget, target tabungan, investasi, utang/piutang, transaksi berulang, laporan, dan CSV. Dibuat dengan Nuxt dan SQLite.
 
 ## Menjalankan
 

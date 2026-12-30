@@ -102,4 +102,18 @@ CREATE TABLE IF NOT EXISTS debt_payments (
   amount INTEGER NOT NULL CHECK (amount > 0),
   date TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS investments (
+  ${id}, ${owner},
+  name TEXT NOT NULL,
+  platform TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS investment_entries (
+  ${id}, ${owner},
+  investment_id INTEGER NOT NULL REFERENCES investments(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('deposit','withdraw','value')),
+  amount INTEGER NOT NULL CHECK (amount >= 0),
+  date TEXT NOT NULL
+);
 `

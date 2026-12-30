@@ -15,6 +15,7 @@ const month = formatMonth(todayJakarta().slice(0, 7))
         <section class="card p-5 lg:col-span-5">
           <p class="text-sm text-muted">Total saldo</p>
           <p class="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{{ formatRupiah(data.totalBalance) }}</p>
+          <p v-if="data.totalInvestments" class="mt-2 text-sm text-muted"><NuxtLink to="/investasi" class="link">Tabungan & investasi</NuxtLink> {{ formatRupiah(data.totalInvestments) }} · Total semua <strong class="text-ink">{{ formatRupiah(data.totalBalance + data.totalInvestments) }}</strong></p>
           <dl class="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 border-t border-line pt-4 sm:grid-cols-3">
             <div><dt class="text-xs text-muted">Pemasukan {{ month }}</dt><dd class="font-semibold tabular-nums">{{ formatRupiah(data.month.income) }}</dd></div>
             <div><dt class="text-xs text-muted">Pengeluaran {{ month }}</dt><dd class="font-semibold tabular-nums">{{ formatRupiah(data.month.expense) }}</dd></div>

@@ -24,6 +24,12 @@ export interface Debt {
   paid: number; remaining: number; settled: boolean
   tenor: number; installments: Installment[]; nextDue: string | null
 }
+export type InvestmentKind = 'savings' | 'deposit' | 'mutual_fund' | 'stock' | 'bond' | 'gold' | 'crypto' | 'other'
+export interface Investment {
+  id: number; name: string; platform: string; kind: InvestmentKind; note: string
+  value: number; deposited: number; withdrawn: number; gain: number; gainPercent: number; valuedAt: string | null
+}
+export interface InvestmentEntry extends Entry { type: 'deposit' | 'withdraw' | 'value' }
 export interface Recurring {
   id: number; type: FlowType; amount: number; walletId: number; walletName: string; categoryId: number; categoryName: string
   note: string; frequency: Frequency; nextDate: string; endDate: string | null; active: boolean
@@ -32,6 +38,6 @@ export interface CategoryTotal { id: number; name: string; color: string; type: 
 export interface MonthTotal { month: string; income: number; expense: number }
 export interface Report { income: number; expense: number; net: number; byCategory: CategoryTotal[]; byMonth: MonthTotal[] }
 export interface Dashboard {
-  totalBalance: number; month: { income: number; expense: number }; trend: MonthTotal[]
+  totalBalance: number; totalInvestments: number; month: { income: number; expense: number }; trend: MonthTotal[]
   byCategory: CategoryTotal[]; recent: Transaction[]; budgetAlerts: Budget[]
 }

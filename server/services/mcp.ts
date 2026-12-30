@@ -4,7 +4,8 @@ import { todayJakarta } from '#shared/dates'
 import { MAX_TENOR } from '#shared/installments'
 import { MAX_AMOUNT, toRupiah, toSen } from '#shared/money'
 import {
-  budgetSchema, categorySchema, date, debtPaymentSchema, debtSchema, goalEntrySchema, goalSchema, month,
+  budgetSchema, categorySchema, date, debtPaymentSchema, debtSchema, goalEntrySchema, goalSchema,
+  investmentCreateSchema, investmentEntrySchema, month,
   rangeSchema, transactionFilterSchema, transactionSchema, walletSchema,
 } from '#shared/schemas'
 import type { FlowType, Transaction, User } from '#shared/types'
@@ -14,6 +15,7 @@ import { listBudgets, upsertBudget } from './budgets'
 import { createCategory, listCategories } from './categories'
 import { addDebtPayment, createDebt, listDebts } from './debts'
 import { addGoalEntry, createGoal, listGoals } from './goals'
+import { addInvestmentEntry, createInvestment, listInvestments } from './investments'
 import { listRecurring } from './recurring'
 import { getDashboard, getReport } from './reports'
 import { createTransaction, getTransaction, listTransactions, removeTransaction, updateTransaction } from './transactions'
@@ -27,7 +29,7 @@ const id = z.number().int().positive()
 // Alat MCP memakai rupiah; layanan di baliknya memakai sen.
 const rupiah = z.number().min(-toRupiah(MAX_AMOUNT)).max(toRupiah(MAX_AMOUNT)).refine((n) => Number(n.toFixed(2)) === n, 'Maksimal 2 angka di belakang koma')
 const amount = rupiah.refine((n) => n > 0, 'Jumlah harus lebih dari 0')
-const moneyKeys = new Set(['amount', 'balance', 'initialBalance', 'totalBalance', 'income', 'expense', 'net', 'total', 'spent', 'targetAmount', 'saved', 'paid', 'remaining'])
+const moneyKeys = new Set(['amount', 'balance', 'initialBalance', 'totalBalance', 'income', 'expense', 'net', 'total', 'spent', 'targetAmount', 'saved', 'paid', 'remaining', 'totalInvestments', 'value', 'deposited', 'withdrawn', 'gain'])
 function present(this: object, key: string, value: unknown) {
   // Warna hanya untuk tampilan web.
   if (key === 'color' || key === 'categoryColor') return undefined
@@ -80,7 +82,7 @@ export function createMcpServer(db: Db, user: User, canWrite: boolean): McpServe
     balances: listWallets(db, uid).filter((w) => w.id === t.walletId || w.id === t.toWalletId).map((w) => ({ wallet: w.name, balance: w.balance })),
   })
 
-  read('get_summary', 'Ringkasan: tanggal hari ini, total saldo, pemasukan/pengeluaran bulan ini, tren 6 bulan, 5 transaksi terakhir, dan budget yang hampir atau sudah lewat.', {}, {},
+  read('get_summary', 'Ringkasan: tanggal hari ini, total saldo dompet, total tabungan & investasi, pemasukan/pengeluaran bulan ini, tren 6 bulan, 5 transaksi terakhir, dan budget yang hampir atau sudah lewat.', {}, {},
     () => ({ today: todayJakarta(), ...getDashboard(db, uid, todayJakarta()) }))
   read('list_wallets', 'Semua dompet beserta saldonya.', {}, {}, () => listWallets(db, uid))
   read('list_categories', 'Semua kategori beserta tipenya.', {}, {}, () => listCategories(db, uid))
@@ -110,6 +112,7 @@ export function createMcpServer(db: Db, user: User, canWrite: boolean): McpServe
     (a) => listBudgets(db, uid, a.month ?? todayJakarta().slice(0, 7)))
   read('list_goals', 'Target tabungan beserta jumlah terkumpul.', {}, {}, () => listGoals(db, uid))
   read('list_debts', 'Utang (debt) dan piutang (receivable): sisa, tagihan berikutnya (nextDue), dan jadwal tagihan per bulan (installments).', {}, {}, () => listDebts(db, uid))
+  read('list_investments', 'Tabungan dan investasi di aplikasi lain, terpisah dari dompet: nilai terkini, total disetor dan ditarik, serta untung/rugi (gain).', {}, {}, () => listInvestments(db, uid))
   read('list_recurring', 'Jadwal transaksi berulang.', {}, {}, () => listRecurring(db, uid))
   if (!canWrite) return server
 
@@ -151,6 +154,15 @@ export function createMcpServer(db: Db, user: User, canWrite: boolean): McpServe
   tool('add_goal_entry', 'Catat setoran ke target tabungan; jumlah negatif berarti penarikan. Tidak mengubah saldo dompet.', {
     goal_id: id, amount: rupiah, date: date.optional(),
   }, adds, (a) => addGoalEntry(db, uid, a.goal_id, validate(goalEntrySchema, { amount: toSen(a.amount), date: a.date ?? todayJakarta() })))
+  tool('add_investment', 'Buat catatan tabungan atau investasi. Tidak mengubah saldo dompet.', {
+    name: z.string(), platform: text('Aplikasi atau tempatnya, misalnya Bibit'), kind: investmentCreateSchema.shape.kind,
+    capital: rupiah.optional().describe('Total yang sudah disetor'), value: rupiah.optional().describe('Nilai sekarang; bawaan sama dengan capital'), note: note.optional(),
+  }, adds, (a) => createInvestment(db, uid, validate(investmentCreateSchema, {
+    ...a, capital: a.capital === undefined ? undefined : toSen(a.capital), value: a.value === undefined ? undefined : toSen(a.value),
+  }), todayJakarta()))
+  tool('add_investment_entry', 'Perbarui investasi: value menetapkan nilai terkini, deposit menambah setoran, withdraw mencatat penarikan. Tidak mengubah saldo dompet.', {
+    investment_id: id, type: investmentEntrySchema.shape.type, amount: rupiah, date: date.optional(),
+  }, adds, (a) => addInvestmentEntry(db, uid, a.investment_id, validate(investmentEntrySchema, { type: a.type, amount: toSen(a.amount), date: a.date ?? todayJakarta() })))
   tool('add_debt', 'Catat utang (debt: pengguna berutang) atau piutang (receivable: orang lain berutang ke pengguna).', {
     kind: z.enum(['debt', 'receivable']), person: z.string(), amount: amount.describe('Total seluruhnya, bukan per bulan'),
     due_date: date.optional().describe('Jatuh tempo, atau tanggal tagihan pertama bila dicicil'),
