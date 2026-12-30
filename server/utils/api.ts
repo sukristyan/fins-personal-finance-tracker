@@ -8,6 +8,10 @@ import { AppError, validate } from './errors'
 const COOKIE = 'fins_session'
 export const sessionToken = (event: H3Event) => getCookie(event, COOKIE) ?? ''
 
+// Hanya percaya X-Real-IP bila memang ada proxy yang mengisinya; tanpa proxy, header itu bisa dipalsukan pengunjung.
+export const clientIp = (event: H3Event) =>
+  (process.env.FINS_TRUST_PROXY === '1' && getHeader(event, 'x-real-ip')) || getRequestIP(event) || ''
+
 // Secure mengikuti protokol permintaan: tetap aman di HTTPS, dan login tetap jalan lewat HTTP di jaringan lokal.
 const cookieOptions = (event: H3Event) =>
   ({ httpOnly: true, sameSite: 'lax', path: '/', secure: getRequestProtocol(event) === 'https' }) as const

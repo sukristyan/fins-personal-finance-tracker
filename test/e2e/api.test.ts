@@ -14,7 +14,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }))
 await setup({
   rootDir: fileURLToPath(new URL('../..', import.meta.url)),
   browser: false,
-  env: { FINS_DB_PATH: join(dir, 'test.db') },
+  env: { FINS_DB_PATH: join(dir, 'test.db'), FINS_TRUST_PROXY: '1' },
 })
 
 async function call(cookie: string, method: string, path: string, body?: object, headers: Record<string, string> = {}) {
@@ -140,4 +140,18 @@ test('the sidebar shows the running version and commit', async () => {
   for (const extra of ['', '; fins_sidebar=true']) {
     expect((await call(cookie + extra, 'GET', '/')).text).toContain(`title="Versi ${version}, commit ${commit}"`)
   }
+})
+
+test('behind a proxy, one visitor\'s wrong passwords do not lock out another', async () => {
+  await account('h@x.id')
+  const attempt = (ip: string, password: string) => call('', 'POST', '/api/auth/login', { email: 'h@x.id', password }, { 'x-real-ip': ip })
+  for (let i = 0; i < 10; i++) await attempt('203.0.113.5', 'salah')
+  expect((await attempt('203.0.113.5', 'rahasia123')).status).toBe(429)
+  expect((await attempt('203.0.113.6', 'rahasia123')).status).toBe(200)
+})
+
+test('the health check answers without a session', async () => {
+  const res = await call('', 'GET', '/api/health')
+  expect(res.status).toBe(200)
+  expect(res.json()).toEqual({ ok: true })
 })

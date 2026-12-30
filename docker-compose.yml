@@ -1,0 +1,36 @@
+services:
+  fins:
+    container_name: fins
+    # Untuk kembali ke versi lama: FINS_TAG=<commit> docker compose up -d
+    image: sukristyan/fins:${FINS_TAG:-latest}
+    build:
+      context: .
+      args:
+        FINS_COMMIT: ${FINS_COMMIT:-}
+    init: true
+    # Samakan dengan pemilik folder ./data di server.
+    user: "1003:1003"
+    ports:
+      - "127.0.0.1:4009:3000"
+    environment:
+      FINS_TRUST_PROXY: "1"
+    volumes:
+      - ./data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+          pids: 64
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
