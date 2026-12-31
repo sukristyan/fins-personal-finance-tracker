@@ -104,12 +104,15 @@
   button, a, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   /* Di layar sentuh halaman hanya bergerak naik turun, tanpa memantul. Trackpad tidak terpengaruh, jadi gestur "kembali" di laptop tetap ada. */
   @media (pointer: coarse) {
-    html { overflow-x: hidden; overscroll-behavior: none; touch-action: pan-y pinch-zoom; }
-    button, summary, label, nav a, header a { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    html { overflow-x: hidden; overscroll-behavior: none; touch-action: pan-y; }
+    /* Tekan lama tidak memilih teks atau memunculkan menu tautan. Safari butuh kolom isian dikecualikan supaya tetap bisa diketik. */
+    body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    a, img { -webkit-user-drag: none; }
+    input, textarea, .selectable { -webkit-touch-callout: default; -webkit-user-select: text; user-select: text; }
   }
   /* Bagian yang bergulir sendiri tidak mewarisi aturan di atas. */
-  .overflow-y-auto { overflow-x: hidden; touch-action: pan-y pinch-zoom; }
-  .overflow-x-auto { overscroll-behavior-x: contain; }
+  .overflow-y-auto { overflow-x: hidden; touch-action: pan-y; }
+  .overflow-x-auto { overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
   :focus-visible { outline: 2px solid var(--c-brand); outline-offset: 2px; }
 }
 
@@ -176,7 +179,7 @@
   }
   .modal[open] { display: flex; opacity: 1; transform: none; transition-duration: 0.28s; }
   .modal-head { @apply relative flex shrink-0 touch-none items-center justify-between gap-4 py-3 pr-3 pl-5; }
-  .modal-body { @apply min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-5; touch-action: pan-y pinch-zoom; }
+  .modal-body { @apply min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-5; touch-action: pan-y; }
   .modal::backdrop { background: rgb(0 0 0 / 0.5); opacity: 0; transition: opacity 0.2s, overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
   .modal[open]::backdrop { opacity: calc(1 - var(--pulled, 0)); }
   @starting-style {
@@ -192,6 +195,11 @@
     .modal-body { padding-bottom: calc(1.25rem + var(--bottom)); }
     @starting-style { .modal[open] { opacity: 1; transform: translateY(100%); } }
   }
+
+  /* Layar kunci menutup semuanya tanpa animasi, supaya isinya tidak sempat terlihat. */
+  .lock { @apply m-0 h-dvh max-h-none w-screen max-w-none flex-col items-center justify-center bg-page px-6 text-ink outline-none; }
+  .lock[open] { display: flex; }
+  .lock::backdrop { background: var(--c-page); }
 
   /* Topbar selalu di tepi atas, jadi menunya cukup ditempel ke layar. */
   .menu {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, Trash2 } from 'lucide-vue-next'
+import { Trash2 } from 'lucide-vue-next'
 import { formatDate, todayJakarta } from '#shared/dates'
 import type { ApiToken } from '#shared/types'
 
@@ -15,14 +15,6 @@ const create = () => run(async () => {
   await refresh()
 })
 const day = (ms: number) => formatDate(todayJakarta(new Date(ms)))
-async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast('Disalin')
-  } catch {
-    toast('Tidak bisa menyalin otomatis. Pilih teksnya lalu salin manual.', true)
-  }
-}
 </script>
 
 <template>
@@ -42,10 +34,7 @@ async function copy(text: string) {
     </ul>
     <div v-if="created" role="status" class="flex flex-col gap-3 rounded-lg bg-sunken p-4 text-sm">
       <p class="font-semibold">Salin token ini sekarang. Token tidak akan ditampilkan lagi.</p>
-      <div v-for="[label, value] in [['Token', created.token], ['Alamat MCP', created.url]]" :key="label" class="flex items-center gap-2">
-        <div class="min-w-0 flex-1"><p class="text-xs text-muted">{{ label }}</p><code class="break-all">{{ value }}</code></div>
-        <button type="button" class="btn-icon" :aria-label="`Salin ${label}`" :title="`Salin ${label}`" @click="copy(value!)"><Copy class="size-4.5" /></button>
-      </div>
+      <CopyRows :rows="[['Token', created.token], ['Alamat MCP', created.url]]" />
       <button type="button" class="btn self-start" @click="created = null">Sudah disalin</button>
     </div>
     <form class="flex flex-col gap-4" method="post" @submit.prevent="create">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeftRight, Bell, ChartColumn, Gauge, HandCoins, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Plus, Repeat, Settings, Tags, Target, TrendingUp, Wallet } from 'lucide-vue-next'
+import { ArrowLeftRight, Bell, ChartColumn, Gauge, HandCoins, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Plus, Repeat, Tags, Target, TrendingUp, Wallet } from 'lucide-vue-next'
 
 const route = useRoute()
 const menu = ref(false)
@@ -18,12 +18,11 @@ const nav = [
   { to: '/laporan', label: 'Laporan', icon: ChartColumn },
   { to: '/kategori', label: 'Kategori', icon: Tags },
   { to: '/notifikasi', label: 'Notifikasi', icon: Bell },
-  { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
 ]
-// Di HP tiap halaman hanya punya satu tempat: bilah bawah, lembar "Lainnya", atau menu akun (Pengaturan).
+// Pengaturan hanya ada di menu akun. Di HP, sisanya dibagi ke bilah bawah dan lembar "Lainnya".
 const tabs = ['/', '/transaksi', '/laporan']
 const bottom = nav.filter((n) => tabs.includes(n.to))
-const rest = nav.filter((n) => !tabs.includes(n.to) && n.to !== '/pengaturan')
+const rest = nav.filter((n) => !tabs.includes(n.to))
 const inRest = computed(() => rest.some((n) => n.to === route.path))
 watch(() => route.fullPath, () => { menu.value = false })
 // Pilihan dompet dan kategori sudah siap saat form transaksi pertama kali dibuka.
