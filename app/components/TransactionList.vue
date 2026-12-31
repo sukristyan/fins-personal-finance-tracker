@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeftRight } from 'lucide-vue-next'
 import { formatDate } from '#shared/dates'
-import { formatRupiah } from '#shared/money'
 import type { Transaction } from '#shared/types'
 
 defineProps<{ items: Transaction[] }>()
@@ -23,7 +22,7 @@ const title = (t: Transaction) => t.note || t.categoryName || 'Transfer'
           </span>
         </span>
         <span class="shrink-0 text-sm font-semibold tabular-nums" :class="{ 'text-brand': t.type === 'income', 'text-muted': t.type === 'transfer' }">
-          {{ sign[t.type] }}{{ formatRupiah(t.amount) }}
+          {{ sign[t.type] }}{{ rupiah(t.amount) }}
         </span>
       </button>
     </li>

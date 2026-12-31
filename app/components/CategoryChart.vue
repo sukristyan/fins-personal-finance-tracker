@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { formatRupiah } from '#shared/money'
 import type { CategoryTotal } from '#shared/types'
 
 const props = defineProps<{ items: CategoryTotal[]; tone: 'income' | 'expense'; limit?: number }>()
@@ -18,7 +17,7 @@ const share = (n: number) => `${((n / sum.value) * 100).toLocaleString('id-ID', 
   <ul v-if="items.length" class="flex flex-col gap-3">
     <li v-for="c in shown" :key="c.id" :title="share(c.total)">
       <div class="mb-1 flex justify-between gap-3 text-sm">
-        <span class="truncate">{{ c.name }}</span><span class="shrink-0 font-semibold tabular-nums">{{ formatRupiah(c.total) }}</span>
+        <span class="truncate">{{ c.name }}</span><span class="shrink-0 font-semibold tabular-nums">{{ rupiah(c.total) }}</span>
       </div>
       <div class="grow-x h-2 rounded-r transition-[width] duration-500 ease-out" :class="tone === 'income' ? 'bg-income' : 'bg-expense'" :style="{ width: `max(2px, ${(c.total / max) * 100}%)` }" />
     </li>

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { formatMonth } from '#shared/dates'
-import { formatRupiah } from '#shared/money'
 import type { MonthTotal } from '#shared/types'
 
 const props = defineProps<{ data: MonthTotal[] }>()
@@ -36,7 +35,7 @@ const height = (n: number) => ({ height: `${(n / top.value) * 100}%`, minHeight:
             <button
               v-for="(d, i) in data" :key="d.month" type="button"
               class="relative flex h-full flex-1 cursor-default items-end justify-center gap-0.5 rounded-t transition-colors hover:bg-sunken/70 focus-visible:bg-sunken/70"
-              :aria-label="`${formatMonth(d.month)}: pemasukan ${formatRupiah(d.income)}, pengeluaran ${formatRupiah(d.expense)}`"
+              :aria-label="`${formatMonth(d.month)}: pemasukan ${rupiah(d.income)}, pengeluaran ${rupiah(d.expense)}`"
               @mouseenter="active = i" @mouseleave="active = null" @focus="active = i" @blur="active = null"
             >
               <span class="w-[30%] max-w-6 grow-y rounded-t bg-income transition-[height] duration-500 ease-out" :style="height(d.income)" />
@@ -51,7 +50,7 @@ const height = (n: number) => ({ height: `${(n / top.value) * 100}%`, minHeight:
     </div>
     <p class="mt-2 min-h-10 text-xs text-muted sm:min-h-5" aria-hidden="true">
       <template v-if="active !== null && data[active]">
-        <strong class="text-ink">{{ formatMonth(data[active]!.month) }}</strong> · Masuk {{ formatRupiah(data[active]!.income) }} · Keluar {{ formatRupiah(data[active]!.expense) }}
+        <strong class="text-ink">{{ formatMonth(data[active]!.month) }}</strong> · Masuk {{ rupiah(data[active]!.income) }} · Keluar {{ rupiah(data[active]!.expense) }}
       </template>
       <template v-else>Pilih salah satu bulan untuk melihat rinciannya.</template>
     </p>
@@ -61,7 +60,7 @@ const height = (n: number) => ({ height: `${(n / top.value) * 100}%`, minHeight:
         <table class="w-full text-right text-xs tabular-nums">
           <thead class="text-muted"><tr><th class="py-1 text-left font-medium">Bulan</th><th class="font-medium">Pemasukan</th><th class="font-medium">Pengeluaran</th></tr></thead>
           <tbody>
-            <tr v-for="d in data" :key="d.month" class="border-t border-line"><td class="py-1.5 text-left">{{ formatMonth(d.month) }}</td><td>{{ formatRupiah(d.income) }}</td><td>{{ formatRupiah(d.expense) }}</td></tr>
+            <tr v-for="d in data" :key="d.month" class="border-t border-line"><td class="py-1.5 text-left">{{ formatMonth(d.month) }}</td><td>{{ rupiah(d.income) }}</td><td>{{ rupiah(d.expense) }}</td></tr>
           </tbody>
         </table>
       </div>

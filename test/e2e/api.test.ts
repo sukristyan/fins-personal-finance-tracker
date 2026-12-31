@@ -7,6 +7,7 @@ import { $fetch, fetch, setup, url } from '@nuxt/test-utils/e2e'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { afterAll, expect, test } from 'vitest'
+import { todayJakarta } from '#shared/dates'
 import { version } from '../../package.json'
 
 const dir = mkdtempSync(join(tmpdir(), 'fins-e2e-'))
@@ -227,4 +228,28 @@ test('a reminder is set up in the app and its page shows it without the secret',
   const html = (await call(cookie, 'GET', '/notifikasi')).text
   expect(html).toContain('WA Rumah')
   expect(html).not.toContain('kunci-rahasia')
+})
+
+test('hiding amounts removes every figure from every page, until they are shown again', async () => {
+  const { cookie, input } = await account('mata@x.id')
+  const w = input.walletId
+  const add = async (method: string, path: string, body: object) => expect((await call(cookie, method, path, body)).status).toBe(200)
+  await add('POST', '/api/transactions', input)
+  await add('PUT', '/api/budgets', { categoryId: input.categoryId, month: todayJakarta().slice(0, 7), amount: 10_000_000 })
+  await add('POST', '/api/goals', { name: 'Darurat', targetAmount: 100_000_000, deadline: null })
+  await add('POST', '/api/debts', { kind: 'debt', person: 'Koperasi', amount: 60_000_000, dueDate: '2027-01-10', tenor: 6, note: '' })
+  await add('POST', '/api/investments', { name: 'Reksa dana', platform: 'Bibit', kind: 'mutual_fund', note: '', capital: 5_000_000, value: 6_000_000 })
+  await add('POST', '/api/recurring', { type: 'expense', amount: 35_000_000, walletId: w, categoryId: input.categoryId, note: 'Internet', frequency: 'monthly', nextDate: '2099-01-05', endDate: null, active: true })
+  const figure = /Rp[\s\u00a0]*\d|\d[\s\u00a0]*(?:rb|jt)\b/
+  const read = async (path: string, hidden: boolean) => (await call(`${cookie}; fins_hidden=${hidden}`, 'GET', path)).text.replace(/<script.*?<\/script>/gs, '')
+  for (const page of ['/', '/transaksi', '/dompet', '/budget', '/target', '/investasi', '/utang', '/berulang', '/laporan']) {
+    const [shown, hidden] = await Promise.all([read(page, false), read(page, true)])
+    expect(shown, page).toMatch(figure)
+    expect(hidden.match(figure)?.[0], page).toBeUndefined()
+    expect(hidden, page).toContain('Rp ••••••')
+  }
+  for (const page of ['/', '/dompet']) {
+    expect(await read(page, false)).toContain('aria-label="Sembunyikan nominal"')
+    expect(await read(page, true)).toContain('aria-label="Tampilkan nominal"')
+  }
 })

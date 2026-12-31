@@ -14,6 +14,11 @@ function read(s: string, pasted = false) {
 const text = ref(format(value.value))
 watch(value, (v) => { if (v !== read(text.value).value) text.value = format(v) })
 
+// Jumlah yang sudah terisi saat form dibuka ikut disembunyikan sampai kolomnya disentuh.
+const hidden = useAmountsHidden()
+const covered = ref(!!value.value)
+const masked = computed(() => hidden.value && covered.value && !!value.value)
+
 async function onInput(e: Event) {
   const el = e.target as HTMLInputElement
   const { inputType, data } = e as InputEvent
@@ -37,6 +42,6 @@ async function onInput(e: Event) {
 <template>
   <span class="relative block">
     <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted">Rp</span>
-    <input :value="text" class="input pl-10! tabular-nums" :inputmode="signed ? 'text' : 'decimal'" autocomplete="off" placeholder="0" @input="onInput" @blur="text = format(value)">
+    <input :value="masked ? '••••••' : text" class="input pl-10! tabular-nums" :inputmode="signed ? 'text' : 'decimal'" autocomplete="off" placeholder="0" @focus="covered = false" @input="onInput" @blur="text = format(value)">
   </span>
 </template>

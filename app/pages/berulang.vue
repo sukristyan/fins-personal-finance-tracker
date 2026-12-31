@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { formatDate, todayJakarta } from '#shared/dates'
-import { formatRupiah } from '#shared/money'
 import type { FlowType, Recurring } from '#shared/types'
 
 const { data, status, refresh } = useFetch('/api/recurring', instant('/api/recurring'))
@@ -47,7 +46,7 @@ const save = () => run(async () => {
               <p class="flex items-center gap-2"><span class="truncate text-sm font-semibold">{{ r.note || r.categoryName }}</span><span v-if="!r.active" class="badge bg-sunken text-muted">Berhenti</span></p>
               <p class="text-xs text-muted">{{ frequencies[r.frequency] }} · {{ r.walletName }}<template v-if="r.active"> · berikutnya {{ formatDate(r.nextDate) }}</template></p>
             </div>
-            <span class="text-sm font-semibold tabular-nums" :class="{ 'text-brand': r.type === 'income' }">{{ r.type === 'income' ? '+' : '−' }}{{ formatRupiah(r.amount) }}</span>
+            <span class="text-sm font-semibold tabular-nums" :class="{ 'text-brand': r.type === 'income' }">{{ r.type === 'income' ? '+' : '−' }}{{ rupiah(r.amount) }}</span>
           </div>
           <button class="btn-icon" :aria-label="`Ubah ${r.note || r.categoryName}`" @click="edit(r)"><Pencil class="size-4" /></button>
           <button class="btn-icon btn-icon-danger -ml-2" :aria-label="`Hapus ${r.note || r.categoryName}`" @click="remove(`/api/recurring/${r.id}`, 'jadwal ini', 'Transaksi yang sudah tercatat tetap ada.')"><Trash2 class="size-4" /></button>

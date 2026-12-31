@@ -2,7 +2,6 @@
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { formatDate, todayJakarta } from '#shared/dates'
 import { installments } from '#shared/installments'
-import { formatRupiah } from '#shared/money'
 import type { Debt, Entry } from '#shared/types'
 
 const kinds = { debt: 'Utang saya', receivable: 'Piutang' } as const
@@ -55,7 +54,7 @@ async function openPay(d: Debt) {
 async function removePayment(e: Entry) {
   const url = `/api/debts/${debt.value!.id}/payments/${e.id}`
   payOpen.value = false
-  await remove(url, 'pembayaran ini', `${formatRupiah(e.amount)} akan kembali menjadi sisa utang.`)
+  await remove(url, 'pembayaran ini', `${rupiah(e.amount)} akan kembali menjadi sisa utang.`)
 }
 const savePay = () => run(async () => {
   await send('POST', `/api/debts/${debt.value!.id}/payments`, pay)
@@ -73,7 +72,7 @@ const savePay = () => run(async () => {
       :status="status" :has-data="!!data" :empty="!shown.length" :empty-title="kind === 'debt' ? 'Tidak ada utang' : 'Tidak ada piutang'"
       :empty-text="kind === 'debt' ? 'Catat uang yang kamu pinjam dari orang lain di sini.' : 'Catat uang yang dipinjam orang lain darimu di sini.'" @retry="refresh()"
     >
-      <p class="mb-3 text-sm text-muted">{{ kind === 'debt' ? 'Sisa yang harus dibayar' : 'Sisa yang akan diterima' }}: <strong class="text-ink">{{ formatRupiah(outstanding(kind)) }}</strong></p>
+      <p class="mb-3 text-sm text-muted">{{ kind === 'debt' ? 'Sisa yang harus dibayar' : 'Sisa yang akan diterima' }}: <strong class="text-ink">{{ rupiah(outstanding(kind)) }}</strong></p>
       <ul class="stagger grid grid-cols-1 gap-4 md:grid-cols-2">
         <li v-for="d in shown" :key="d.id" class="card p-4">
           <div class="flex items-center">
@@ -83,16 +82,16 @@ const savePay = () => run(async () => {
             <button class="btn-icon -my-2" :aria-label="`Ubah catatan ${d.person}`" @click="edit(d)"><Pencil class="size-4" /></button>
             <button class="btn-icon btn-icon-danger -my-2" :aria-label="`Hapus catatan ${d.person}`" @click="remove(`/api/debts/${d.id}`, `catatan ${d.person}`, 'Riwayat pembayarannya ikut terhapus.')"><Trash2 class="size-4" /></button>
           </div>
-          <p class="mt-2 text-xl font-bold">{{ formatRupiah(d.remaining) }}</p>
-          <p class="text-xs text-muted">sisa dari {{ formatRupiah(d.amount) }}<template v-if="d.tenor === 1 && d.dueDate"> · jatuh tempo {{ formatDate(d.dueDate) }}</template><template v-else-if="d.tenor > 1"> · tenor {{ d.tenor }} bulan</template></p>
-          <p v-if="d.tenor > 1 && nextBill(d)" class="mt-2 text-sm">Tagihan ke-{{ nextBill(d)!.number }}: <strong>{{ formatRupiah(nextBill(d)!.amount - nextBill(d)!.paid) }}</strong>, {{ formatDate(d.nextDue!) }}</p>
+          <p class="mt-2 text-xl font-bold">{{ rupiah(d.remaining) }}</p>
+          <p class="text-xs text-muted">sisa dari {{ rupiah(d.amount) }}<template v-if="d.tenor === 1 && d.dueDate"> · jatuh tempo {{ formatDate(d.dueDate) }}</template><template v-else-if="d.tenor > 1"> · tenor {{ d.tenor }} bulan</template></p>
+          <p v-if="d.tenor > 1 && nextBill(d)" class="mt-2 text-sm">Tagihan ke-{{ nextBill(d)!.number }}: <strong>{{ rupiah(nextBill(d)!.amount - nextBill(d)!.paid) }}</strong>, {{ formatDate(d.nextDue!) }}</p>
           <p v-if="d.note" class="mt-2 text-sm break-words">{{ d.note }}</p>
           <ProgressBar class="my-3" :percent="Math.floor((d.paid * 100) / d.amount)" :label="`Terbayar untuk ${d.person}`" />
           <details v-if="d.tenor > 1" class="mb-3 text-sm">
             <summary class="cursor-pointer text-xs font-semibold text-muted">Jadwal tagihan ({{ d.installments.filter((i) => i.paid >= i.amount).length }} dari {{ d.tenor }} lunas)</summary>
             <ol class="mt-2 max-h-64 divide-y divide-line overflow-y-auto">
               <li v-for="i in d.installments" :key="i.number" class="flex items-center gap-2 py-1.5 tabular-nums">
-                <span class="w-6 text-xs text-muted">{{ i.number }}</span><span class="flex-1">{{ formatDate(i.dueDate) }}</span><span class="font-semibold">{{ formatRupiah(i.amount) }}</span>
+                <span class="w-6 text-xs text-muted">{{ i.number }}</span><span class="flex-1">{{ formatDate(i.dueDate) }}</span><span class="font-semibold">{{ rupiah(i.amount) }}</span>
                 <span class="w-16 text-right text-xs" :class="billStatus(i) === 'Lewat' ? 'font-semibold text-danger' : 'text-muted'">{{ billStatus(i) }}</span>
               </li>
             </ol>
@@ -110,8 +109,8 @@ const savePay = () => run(async () => {
         <label class="field">{{ form.tenor === 1 ? 'Jumlah' : form.monthly ? 'Tagihan per bulan' : 'Jumlah total' }}<MoneyInput v-model="form.amount" /></label>
         <label class="field">{{ form.tenor > 1 ? 'Tanggal tagihan pertama' : 'Jatuh tempo (opsional)' }}<input v-model="form.dueDate" type="date" class="input" :required="form.tenor > 1"></label>
         <p v-if="preview.length" class="rounded-lg bg-sunken p-3 text-sm">
-          {{ form.tenor }} tagihan {{ formatRupiah(preview[0]!.amount) }}, {{ formatDate(preview[0]!.dueDate) }} sampai {{ formatDate(preview.at(-1)!.dueDate) }}. Total {{ formatRupiah(total) }}.
-          <template v-if="preview.at(-1)!.amount !== preview[0]!.amount">Tagihan terakhir {{ formatRupiah(preview.at(-1)!.amount) }}.</template>
+          {{ form.tenor }} tagihan {{ rupiah(preview[0]!.amount) }}, {{ formatDate(preview[0]!.dueDate) }} sampai {{ formatDate(preview.at(-1)!.dueDate) }}. Total {{ rupiah(total) }}.
+          <template v-if="preview.at(-1)!.amount !== preview[0]!.amount">Tagihan terakhir {{ rupiah(preview.at(-1)!.amount) }}.</template>
         </p>
         <label class="field">Catatan (opsional)<input v-model="form.note" class="input" maxlength="500"></label>
         <FormActions :busy="busy" :error="error" @cancel="open = false" />
@@ -119,7 +118,7 @@ const savePay = () => run(async () => {
     </AppModal>
     <AppModal v-model:open="payOpen" :title="debt?.person ?? ''">
       <form v-if="!debt?.settled" class="flex flex-col gap-4" method="post" @submit.prevent="savePay">
-        <label class="field">Jumlah pembayaran<MoneyInput v-model="pay.amount" /><span class="text-xs font-normal text-muted">Sisa {{ formatRupiah(debt?.remaining ?? 0) }}</span></label>
+        <label class="field">Jumlah pembayaran<MoneyInput v-model="pay.amount" /><span class="text-xs font-normal text-muted">Sisa {{ rupiah(debt?.remaining ?? 0) }}</span></label>
         <label class="field">Tanggal<input v-model="pay.date" type="date" class="input" required></label>
         <FormActions :busy="busy" :error="error" @cancel="payOpen = false" />
       </form>

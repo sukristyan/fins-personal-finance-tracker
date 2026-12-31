@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Download, Upload } from 'lucide-vue-next'
 import { monthRange, shiftMonth, todayJakarta } from '#shared/dates'
-import { formatRupiah } from '#shared/money'
 
 const month = todayJakarta().slice(0, 7)
 const year = month.slice(0, 4)
@@ -50,9 +49,9 @@ function openImport() { file.value = undefined; error.value = ''; open.value = t
     <DataState skeleton="report" v-else :status="status" :has-data="!!last" @retry="refresh()">
       <div v-if="last" class="grid grid-cols-1 gap-4 md:grid-cols-2 transition-opacity" :class="{ 'opacity-60': status === 'pending' }">
         <dl class="card grid gap-4 p-5 sm:grid-cols-3 md:col-span-2">
-          <div><dt class="text-xs text-muted">Pemasukan</dt><dd class="text-xl font-bold">{{ formatRupiah(last.income) }}</dd></div>
-          <div><dt class="text-xs text-muted">Pengeluaran</dt><dd class="text-xl font-bold">{{ formatRupiah(last.expense) }}</dd></div>
-          <div><dt class="text-xs text-muted">Selisih</dt><dd class="text-xl font-bold">{{ formatRupiah(last.net) }}</dd></div>
+          <div><dt class="text-xs text-muted">Pemasukan</dt><dd class="text-xl font-bold">{{ rupiah(last.income) }}</dd></div>
+          <div><dt class="text-xs text-muted">Pengeluaran</dt><dd class="text-xl font-bold">{{ rupiah(last.expense) }}</dd></div>
+          <div><dt class="text-xs text-muted">Selisih</dt><dd class="text-xl font-bold">{{ rupiah(last.net) }}</dd></div>
         </dl>
         <section v-if="last.byMonth.length > 1" class="card min-w-0 p-5 md:col-span-2"><h2 class="mb-4">Per bulan</h2><TrendChart :data="last.byMonth" /></section>
         <section class="card min-w-0 p-5"><h2 class="mb-4">Pengeluaran per kategori</h2><CategoryChart :items="last.byCategory.filter((c) => c.type === 'expense')" tone="expense" /></section>

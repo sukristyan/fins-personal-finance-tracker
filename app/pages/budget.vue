@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { formatMonth, shiftMonth, todayJakarta } from '#shared/dates'
-import { formatRupiah } from '#shared/money'
 import type { Budget } from '#shared/types'
 
 const month = ref(todayJakarta().slice(0, 7))
@@ -47,8 +46,8 @@ const badge = { ok: ['Aman', 'bg-brand-soft text-ink'], warning: ['Hampir habis'
           </div>
           <ProgressBar class="my-3" :percent="b.percent" :tone="b.status" :label="`Pemakaian ${b.categoryName}`" />
           <p class="flex flex-wrap justify-between gap-x-3 text-xs text-muted tabular-nums">
-            <span>{{ formatRupiah(b.spent) }} dari {{ formatRupiah(b.amount) }}</span>
-            <span>{{ b.status === 'over' ? `Lewat ${formatRupiah(b.spent - b.amount)}` : `Sisa ${formatRupiah(b.amount - b.spent)}` }} ({{ b.percent }}%)</span>
+            <span>{{ rupiah(b.spent) }} dari {{ rupiah(b.amount) }}</span>
+            <span>{{ b.status === 'over' ? `Lewat ${rupiah(b.spent - b.amount)}` : `Sisa ${rupiah(b.amount - b.spent)}` }} ({{ b.percent }}%)</span>
           </p>
         </li>
       </ul>

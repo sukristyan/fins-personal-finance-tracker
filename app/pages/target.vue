@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { formatDate, todayJakarta } from '#shared/dates'
-import { formatRupiah } from '#shared/money'
 import type { Entry, Goal } from '#shared/types'
 
 const { data, status, refresh } = useFetch('/api/goals', instant('/api/goals'))
@@ -39,7 +38,7 @@ async function openEntries(g: Goal) {
 async function removeEntry(e: Entry) {
   const url = `/api/goals/${goal.value!.id}/entries/${e.id}`
   entryOpen.value = false
-  await remove(url, 'catatan ini', `Setoran atau penarikan ${formatRupiah(e.amount)} akan dihapus dari target.`)
+  await remove(url, 'catatan ini', `Setoran atau penarikan ${rupiah(e.amount)} akan dihapus dari target.`)
 }
 const saveEntry = () => run(async () => {
   await send('POST', `/api/goals/${goal.value!.id}/entries`, { amount: entry.out && entry.amount ? -entry.amount : entry.amount, date: entry.date })
@@ -60,8 +59,8 @@ const saveEntry = () => run(async () => {
             <button class="btn-icon -my-2" :aria-label="`Ubah ${g.name}`" @click="edit(g)"><Pencil class="size-4" /></button>
             <button class="btn-icon btn-icon-danger -my-2" :aria-label="`Hapus ${g.name}`" @click="remove(`/api/goals/${g.id}`, g.name, 'Riwayat setorannya ikut terhapus.')"><Trash2 class="size-4" /></button>
           </div>
-          <p class="mt-2 text-xl font-bold">{{ formatRupiah(g.saved) }}</p>
-          <p class="flex justify-between gap-3 text-xs text-muted"><span>dari {{ formatRupiah(g.targetAmount) }}<template v-if="g.deadline"> · sebelum {{ formatDate(g.deadline) }}</template></span><span class="font-semibold text-ink">{{ g.percent >= 100 ? 'Tercapai' : `${g.percent}%` }}</span></p>
+          <p class="mt-2 text-xl font-bold">{{ rupiah(g.saved) }}</p>
+          <p class="flex justify-between gap-3 text-xs text-muted"><span>dari {{ rupiah(g.targetAmount) }}<template v-if="g.deadline"> · sebelum {{ formatDate(g.deadline) }}</template></span><span class="font-semibold text-ink">{{ g.percent >= 100 ? 'Tercapai' : `${g.percent}%` }}</span></p>
           <ProgressBar class="my-3" :percent="g.percent" :label="`Kemajuan ${g.name}`" />
           <button class="btn w-full" @click="openEntries(g)">Setor atau tarik</button>
         </li>

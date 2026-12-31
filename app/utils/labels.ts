@@ -1,4 +1,3 @@
-import { toRupiah } from '#shared/money'
 import type { InvestmentKind } from '#shared/types'
 
 /** Untuk SegTabs. */
@@ -10,6 +9,3 @@ export const frequencies = { daily: 'Setiap hari', weekly: 'Setiap minggu', mont
 export const investmentKinds: Record<InvestmentKind, string> = {
   savings: 'Tabungan', deposit: 'Deposito', mutual_fund: 'Reksa dana', stock: 'Saham', bond: 'Obligasi', gold: 'Emas', crypto: 'Kripto', other: 'Lainnya',
 }
-const compactFmt = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 })
-/** Untuk sumbu grafik; `n` dalam sen. */
-export const compact = (n: number) => compactFmt.format(toRupiah(n))
