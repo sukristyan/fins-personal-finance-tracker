@@ -146,7 +146,7 @@ npm run test:e2e
 npm run typecheck
 ```
 
-GitHub Actions menjalankan semuanya di tiap push dan pull request, lalu mem-build image, mencobanya, dan memindai celah keamanannya. Tag `vX.Y.Z` menerbitkan image ke Docker Hub untuk dua arsitektur; `latest` baru dipindah setelah image yang terbit terbukti jalan.
+GitHub Actions menjalankan semuanya di tiap perubahan `master` dan pull request, lalu mem-build image, mencobanya, dan memindai celah keamanannya. Tag `vX.Y.Z` menerbitkan image ke Docker Hub untuk dua arsitektur; `latest` baru dipindah setelah image yang terbit terbukti jalan.
 
 | Folder | Isi |
 | --- | --- |
