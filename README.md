@@ -2,6 +2,8 @@
 <h1 align="center">Fins</h1>
 <p align="center">Catatan keuangan pribadi yang berjalan di server sendiri.<br>Ringan, bisa dipasang di HP, dan semua datanya ada di satu file SQLite.</p>
 <p align="center">
+  <a href="https://github.com/sukristyan/fins-personal-finance-tracker/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sukristyan/fins-personal-finance-tracker/actions/workflows/ci.yml/badge.svg?branch=master"></a>
+  <a href="https://hub.docker.com/r/sukristyan/fins"><img alt="Docker Hub" src="https://img.shields.io/docker/v/sukristyan/fins?sort=semver&label=docker&color=14564a"></a>
   <img alt="Nuxt 4" src="https://img.shields.io/badge/Nuxt-4-14564a">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-14564a">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-14564a">
@@ -31,11 +33,19 @@
 ### Docker
 
 ```bash
-mkdir data && sudo chown 1003:1003 data   # sama dengan `user` di docker-compose.yml
-docker compose up -d --build
+docker run -d --name fins --restart unless-stopped -p 127.0.0.1:4009:3000 -v fins-data:/app/data sukristyan/fins:latest
 ```
 
-Buka `http://localhost:4009`, lalu daftar. Pendaftaran terbuka untuk siapa pun yang bisa membuka alamatnya.
+Buka `http://localhost:4009`, lalu daftar. Image tersedia untuk `linux/amd64` dan `linux/arm64`, dengan tag tiap versi seperti `sukristyan/fins:v1.9.2`.
+
+Dengan Docker Compose, database disimpan di folder `data`:
+
+```bash
+mkdir data && sudo chown 1003:1003 data   # sama dengan `user` di docker-compose.yml
+docker compose up -d
+```
+
+Pendaftaran terbuka untuk siapa pun yang bisa membuka alamatnya.
 
 ### Tanpa Docker
 
@@ -135,6 +145,8 @@ npm run test:unit
 npm run test:e2e
 npm run typecheck
 ```
+
+GitHub Actions menjalankan semuanya di tiap push dan pull request, lalu mem-build image, mencobanya, dan memindai celah keamanannya. Tag `vX.Y.Z` menerbitkan image ke Docker Hub untuk dua arsitektur; `latest` baru dipindah setelah image yang terbit terbukti jalan.
 
 | Folder | Isi |
 | --- | --- |

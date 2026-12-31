@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1.7
 
 # ---- build -----------------------------------------------------------------
-FROM node:24.24.0-alpine AS builder
+# Hasil build sama untuk semua arsitektur (better-sqlite3 membawa binary-nya masing-masing), jadi cukup dikerjakan sekali.
+FROM --platform=$BUILDPLATFORM node:24.24.0-alpine AS builder
 WORKDIR /app
 ENV NUXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
@@ -16,7 +17,10 @@ RUN FINS_COMMIT="$FINS_COMMIT" npm run build
 FROM node:24.24.0-alpine
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 FINS_DB_PATH=/app/data/fins.db
-RUN mkdir data && chown node:node data
+# npm dan yarn tidak dipakai saat berjalan, dan paket bawaannya sering punya celah.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules /opt/yarn* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/corepack \
+  && mkdir data && chown node:node data
 COPY --from=builder /app/.output ./
 USER node
 EXPOSE 3000

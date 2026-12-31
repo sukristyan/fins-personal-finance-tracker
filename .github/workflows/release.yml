@@ -1,0 +1,186 @@
+name: Rilis
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag yang dirilis ulang, misalnya v1.9.2
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rilis
+  cancel-in-progress: false
+
+env:
+  IMAGE: sukristyan/fins
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  prepare:
+    name: Periksa tag
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      version: ${{ steps.check.outputs.version }}
+      commit: ${{ steps.check.outputs.commit }}
+      newest: ${{ steps.check.outputs.newest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          version=$(jq -r .version package.json)
+          [ "$TAG" = "v$version" ] || { echo "::error::Tag $TAG tidak sama dengan versi $version di package.json"; exit 1; }
+          git merge-base --is-ancestor HEAD origin/master || { echo "::error::$TAG belum masuk master"; exit 1; }
+          [ -n "$DOCKERHUB_TOKEN" ] || { echo "::error::Secret DOCKERHUB_TOKEN belum diisi (Settings > Secrets and variables > Actions)"; exit 1; }
+          newest=$(git tag --list 'v*' --sort=-v:refname | sed -n 1p)
+          {
+            echo "tag=$TAG"
+            echo "version=$version"
+            echo "commit=$(git rev-parse --short=7 HEAD)"
+            echo "newest=$([ "$TAG" = "$newest" ] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
+
+  ci:
+    name: CI
+    needs: prepare
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: refs/tags/${{ needs.prepare.outputs.tag }}
+
+  publish:
+    name: Build dan push
+    needs: [prepare, ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: sukristyan
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=${{ needs.prepare.outputs.tag }}
+            type=raw,value=${{ needs.prepare.outputs.version }}
+          labels: |
+            org.opencontainers.image.title=Fins
+            org.opencontainers.image.description=Catatan keuangan pribadi yang berjalan di server sendiri
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: FINS_COMMIT=${{ needs.prepare.outputs.commit }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  verify:
+    name: Coba dari Docker Hub (${{ matrix.platform }})
+    needs: [prepare, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - if: matrix.platform != 'linux/amd64'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - run: .github/scripts/smoke.sh "$IMAGE@$DIGEST" "$VERSION" "$PLATFORM"
+        env:
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PLATFORM: ${{ matrix.platform }}
+
+  # `latest` baru dipindah setelah image yang terbit terbukti jalan di kedua arsitektur.
+  release:
+    name: Terbitkan
+    needs: [prepare, publish, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      DIGEST: ${{ needs.publish.outputs.digest }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      NEWEST: ${{ needs.prepare.outputs.newest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: sukristyan
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Pindahkan latest
+        if: needs.prepare.outputs.newest == 'true'
+        run: |
+          docker buildx imagetools create -t "$IMAGE:latest" -t "$IMAGE:${VERSION%.*}" -t "$IMAGE:${VERSION%%.*}" "$IMAGE@$DIGEST"
+          docker buildx imagetools inspect "$IMAGE:latest"
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+          {
+            echo "## Perubahan"
+            echo
+            git log --reverse --format='- %s' "${previous:+$previous..}$TAG"
+            echo
+            echo "## Docker"
+            echo
+            echo '```bash'
+            echo "docker pull $IMAGE:$TAG"
+            echo '```'
+            echo
+            echo "Platform: linux/amd64, linux/arm64. Digest: \`$DIGEST\`"
+          } > notes.md
+          gh release view "$TAG" >/dev/null 2>&1 && gh release delete "$TAG" --yes
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md --latest="$NEWEST"
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: README di Docker Hub
+        if: needs.prepare.outputs.newest == 'true'
+        # Butuh token dengan izin Read, Write, Delete. Gagal di sini tidak membatalkan rilisnya.
+        continue-on-error: true
+        uses: peter-evans/dockerhub-description@19aa72802ae6730a0c3106ae5a7927a91d2177d4 # v5.0.1
+        with:
+          username: sukristyan
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ env.IMAGE }}
+          enable-url-completion: true

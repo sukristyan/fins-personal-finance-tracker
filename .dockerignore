@@ -3,6 +3,7 @@
 .gitattributes
 .DS_Store
 .drone.yml
+.github
 .dockerignore
 Dockerfile
 docker-compose*.yml
