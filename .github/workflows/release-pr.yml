@@ -1,0 +1,48 @@
+name: PR rilis
+
+# Dibuka oleh bot, bukan oleh pemilik repo, karena GitHub melarang orang menyetujui pull request buatannya sendiri.
+# Pemeriksaan CI-nya berasal dari push ke galih/core di commit yang sama.
+on:
+  push:
+    branches: [galih/core]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-rilis
+  cancel-in-progress: false
+
+jobs:
+  open:
+    name: Buka PR
+    if: github.server_url == 'https://github.com' && github.ref_name == 'galih/core'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version package.json)
+          for base in dev staging master; do
+            if git merge-base --is-ancestor HEAD "origin/$base"; then
+              echo "$base sudah memuat commit ini"
+              continue
+            fi
+            title="Rilis v$version ke $base"
+            { echo "Isi rilis:"; echo; git log --no-merges --format='- %s' "origin/$base..HEAD"; } > body.md
+            number=$(gh pr list --base "$base" --head galih/core --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
+            if [ -n "$number" ]; then
+              gh pr edit "$number" --title "$title" --body-file body.md
+            else
+              gh pr create --base "$base" --head galih/core --title "$title" --body-file body.md
+            fi
+          done
