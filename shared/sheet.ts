@@ -17,3 +17,8 @@ export function shouldClose(distance: number, speed: number, height: number): bo
   if (speed < -0.2) return false
   return distance > height * 0.35 || (distance > 24 && speed > 0.4)
 }
+
+/** Jarak turun penanda "muat ulang" yang harus dicapai sebelum jari dilepas. */
+export const PULL_TRIGGER = 60
+/** Penanda bergerak lebih lambat dari jari dan berhenti di batas tertentu. */
+export const pullOffset = (distance: number) => Math.min(84, Math.max(0, distance) * 0.55)

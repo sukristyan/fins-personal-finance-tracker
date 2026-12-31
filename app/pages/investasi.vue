@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { formatDate, todayJakarta } from '#shared/dates'
+import { formatRupiah } from '#shared/money'
 import type { Investment, InvestmentEntry } from '#shared/types'
 
 const { data, status, refresh } = useFetch('/api/investments', instant('/api/investments'))
@@ -93,7 +94,7 @@ async function removeEntry(e: InvestmentEntry) {
     <AppModal v-model:open="entryOpen" :title="current?.name ?? ''">
       <form class="flex flex-col gap-4" method="post" @submit.prevent="saveEntry">
         <SegTabs v-model="entry.type" :options="toOptions(entryTypes)" label="Jenis catatan" />
-        <label class="field">{{ entry.type === 'value' ? 'Nilai di aplikasi' : 'Jumlah' }}<MoneyInput v-model="entry.amount" /><span class="text-xs font-normal text-muted">Nilai tercatat {{ rupiah(current?.value ?? 0) }}</span></label>
+        <label class="field">{{ entry.type === 'value' ? 'Nilai di aplikasi' : 'Jumlah' }}<MoneyInput v-model="entry.amount" /><span class="text-xs font-normal text-muted">Nilai tercatat {{ formatRupiah(current?.value ?? 0) }}</span></label>
         <label class="field">Tanggal<input v-model="entry.date" type="date" class="input" :max="todayJakarta()" required></label>
         <FormActions :busy="busy" :error="error" @cancel="entryOpen = false" />
       </form>

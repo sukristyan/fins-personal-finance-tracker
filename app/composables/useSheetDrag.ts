@@ -3,6 +3,12 @@ import { dragIntent, shouldClose, velocity, type Sample } from '#shared/sheet'
 /** Sama dengan lebar saat .modal menjadi lembar dari bawah di main.css. */
 const isSheet = () => matchMedia('(width < 40rem)').matches
 
+/** Bagian yang sedang tergulir harus kembali ke atas dulu sebelum tarikan turun berarti hal lain. */
+export function atScrollTop(target: Element, root: Element = document.body) {
+  for (let node: Element | null = target; node && node !== root; node = node.parentElement) if (node.scrollTop > 0) return false
+  return true
+}
+
 /** Lembar mengikuti jari saat ditarik turun, seperti di aplikasi native. */
 export function useSheetDrag(el: Ref<HTMLDialogElement | undefined>, close: () => void) {
   let start: { x: number; y: number; t: number; atTop: boolean } | undefined
@@ -17,11 +23,6 @@ export function useSheetDrag(el: Ref<HTMLDialogElement | undefined>, close: () =
     if (y === undefined) style.removeProperty('--pulled')
     else style.setProperty('--pulled', String(Math.min(1, y / el.value!.offsetHeight)))
   }
-  /** Bagian yang sedang tergulir harus kembali ke atas dulu sebelum lembarnya ikut turun. */
-  function atTop(target: Element) {
-    for (let node: Element | null = target; node && node !== el.value; node = node.parentElement) if (node.scrollTop > 0) return false
-    return true
-  }
   function reset() {
     if (dragging) place()
     start = undefined
@@ -33,7 +34,7 @@ export function useSheetDrag(el: Ref<HTMLDialogElement | undefined>, close: () =
     // Penggeser dan pemotong foto memakai gerakan jarinya sendiri.
     if (e.touches.length > 1 || !isSheet() || target === el.value || target.closest('input[type="range"], .touch-none')) return
     const { clientX: x, clientY: y } = e.touches[0]!
-    start = { x, y, t: e.timeStamp, atTop: atTop(target) }
+    start = { x, y, t: e.timeStamp, atTop: atScrollTop(target, el.value) }
   }
   function move(e: TouchEvent) {
     if (!start) return

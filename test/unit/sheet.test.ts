@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dragIntent, shouldClose, velocity } from '#shared/sheet'
+import { dragIntent, pullOffset, PULL_TRIGGER, shouldClose, velocity } from '#shared/sheet'
 
 test('a small movement is not decided yet', () => {
   expect(dragIntent(1, 2, true)).toBe('wait')
@@ -23,4 +23,10 @@ test('speed only counts the last moment of the gesture', () => {
   expect(velocity([{ y: 0, t: 0 }, { y: 100, t: 50 }, { y: 100, t: 400 }])).toBe(0)
   expect(velocity([{ y: 0, t: 0 }, { y: 40, t: 40 }, { y: 80, t: 80 }])).toBe(1)
   expect(velocity([{ y: 0, t: 0 }])).toBe(0)
+})
+test('pulling to refresh needs a deliberate pull and never travels far', () => {
+  expect(pullOffset(-20)).toBe(0)
+  expect(pullOffset(40)).toBeLessThan(PULL_TRIGGER)
+  expect(pullOffset(130)).toBeGreaterThanOrEqual(PULL_TRIGGER)
+  expect(pullOffset(5000)).toBe(pullOffset(1000))
 })

@@ -43,7 +43,7 @@ onNuxtReady(() => { preloadUrl('/api/wallets'); preloadUrl('/api/categories') })
       <p class="mt-auto pt-4 pl-3 text-xs text-muted rail:pl-0 rail:text-center rail:text-[10px]" :title="build">v{{ version }}<template v-if="commit"><span class="rail:hidden"> · </span><span class="font-mono rail:block">{{ commit }}</span></template></p>
     </aside>
 
-    <div class="min-w-0">
+    <PullRefresh class="min-w-0">
       <header class="sticky top-0 z-30 touch-none flex h-[calc(4rem+var(--top))] items-center justify-between border-b border-line bg-surface pt-(--top) pr-[max(1rem,var(--right))] pl-[max(1rem,var(--left))] md:pl-4 lg:px-8">
         <NuxtLink to="/" class="flex items-center gap-2 text-lg font-bold md:hidden"><img src="/favicon.svg" alt="" class="size-7">Fins</NuxtLink>
         <button class="btn-icon -ml-3 max-lg:hidden" :aria-label="collapsed ? 'Buka sidebar' : 'Ciutkan sidebar'" :title="collapsed ? 'Buka sidebar' : 'Ciutkan sidebar'" @click="collapsed = !collapsed">
@@ -52,7 +52,7 @@ onNuxtReady(() => { preloadUrl('/api/wallets'); preloadUrl('/api/categories') })
         <div class="ml-auto flex items-center gap-1"><ThemeToggle /><UserMenu /></div>
       </header>
       <main class="mx-auto w-full max-w-5xl min-w-0 pt-6 pr-[max(1rem,var(--right))] pb-[calc(6rem+var(--bottom))] pl-[max(1rem,var(--left))] md:pb-12 md:pl-4 lg:px-8 lg:pt-8 [&>*]:animate-[rise_0.3s_var(--ease-out)]"><slot /></main>
-    </div>
+    </PullRefresh>
 
     <nav aria-label="Menu bawah" class="fixed inset-x-0 bottom-0 z-40 touch-none grid grid-cols-5 border-t border-line bg-surface pr-(--right) pb-(--bottom) pl-(--left) md:hidden">
       <template v-for="(n, i) in bottom" :key="n.to">
