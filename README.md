@@ -1,55 +1,76 @@
-# Fins
+<p align="center"><img src="public/favicon.svg" alt="" width="72"></p>
+<h1 align="center">Fins</h1>
+<p align="center">Catatan keuangan pribadi yang berjalan di server sendiri.<br>Ringan, bisa dipasang di HP, dan semua datanya ada di satu file SQLite.</p>
+<p align="center">
+  <img alt="Nuxt 4" src="https://img.shields.io/badge/Nuxt-4-14564a">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-14564a">
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-14564a">
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-14564a">
+  <img alt="PWA" src="https://img.shields.io/badge/PWA-14564a">
+</p>
 
-Aplikasi pencatatan keuangan pribadi: dompet, transaksi, budget, target tabungan, investasi, utang/piutang, transaksi berulang, laporan, dan CSV. Dibuat dengan Nuxt dan SQLite.
+![Dashboard Fins di laptop](docs/screenshots/desktop.jpg)
 
-## Menjalankan
+![Fins di HP: dashboard, catat transaksi, investasi, dan utang](docs/screenshots/mobile.jpg)
+
+## Fitur
+
+- **Dompet dan transaksi:** pemasukan, pengeluaran, dan transfer antar dompet, dengan jumlah sampai dua angka di belakang koma.
+- **Budget dan target:** batas pengeluaran per kategori dengan peringatan, dan target tabungan dengan tenggat.
+- **Tabungan dan investasi:** dicatat terpisah dari dompet, lengkap dengan untung ruginya.
+- **Utang dan piutang:** mendukung tenor, jadi jadwal tagihan tiap bulan dibuat otomatis.
+- **Transaksi berulang:** gaji, langganan, dan tagihan tercatat sendiri sesuai jadwal.
+- **Notifikasi jatuh tempo:** lewat WhatsApp, Telegram, Slack, Discord, Google Chat, atau ntfy, dengan hari, jam, dan teks yang bebas.
+- **Laporan dan CSV:** grafik per bulan dan per kategori, impor, dan ekspor.
+- **Nyaman di HP:** bisa dipasang ke layar utama, tarik untuk memuat ulang, tema gelap, dan tombol untuk menyembunyikan nominal.
+- **Agen AI:** server MCP bawaan, supaya agen bisa membaca dan mencatat keuanganmu.
+- **Banyak akun:** data tiap pengguna terpisah.
+
+## Mulai
+
+### Docker
+
+```bash
+mkdir data && sudo chown 1003:1003 data   # sama dengan `user` di docker-compose.yml
+docker compose up -d --build
+```
+
+Buka `http://localhost:4009`, lalu daftar. Pendaftaran terbuka untuk siapa pun yang bisa membuka alamatnya.
+
+### Tanpa Docker
 
 Butuh Node 24 (lihat `.nvmrc`).
 
 ```bash
 nvm use
 npm install
-npm run dev        # http://localhost:3000
+npm run dev                      # pengembangan, http://localhost:3000
+
+npm run build                    # produksi
+node .output/server/index.mjs
 ```
 
 Jika npm menahan skrip instalasi `better-sqlite3`, jalankan `npm install-scripts approve better-sqlite3 && npm rebuild better-sqlite3`.
 
-Produksi:
+### Pengaturan
 
-```bash
-npm run build
-node .output/server/index.mjs
-```
+| Variabel | Kegunaan |
+| --- | --- |
+| `FINS_DB_PATH` | Lokasi database. Bawaannya `data/fins.db`. |
+| `FINS_TRUST_PROXY` | Isi `1` hanya bila ada reverse proxy yang selalu mengisi `X-Real-IP`; pembatas login memakainya untuk membedakan pengunjung. Di `docker-compose.yml` sudah menyala. |
+| `FINS_COMMIT` | Commit yang ditampilkan di aplikasi, bila build dilakukan tanpa folder `.git`. |
 
-Versi (dari `package.json`) dan commit yang tampil di sidebar dibaca saat build. Jika build dilakukan tanpa folder `.git`, isi variabel `FINS_COMMIT`.
+Pakai HTTPS bila aplikasi diakses lewat internet; memasang aplikasi ke layar utama HP juga membutuhkannya. Reverse proxy di depannya harus meneruskan `Host` (atau `X-Forwarded-Host`) dan `X-Forwarded-Proto`.
 
-Pakai HTTPS bila aplikasi diakses lewat internet. Jika ada reverse proxy di depannya, teruskan header `Host` (atau `X-Forwarded-Host`) dan `X-Forwarded-Proto`.
+## Data dan cadangan
 
-## Database
-
-Semua data ada di `data/fins.db`, dibuat otomatis saat pertama dijalankan. Lokasinya bisa diganti lewat variabel `FINS_DB_PATH`.
-
-Jumlah uang disimpan dalam sen (Rp1 = 100). Perubahan struktur database dijalankan otomatis saat aplikasi menyala, dan sebelumnya dibuat salinan `fins.db.sebelum-<nama>` di folder yang sama. Untuk kembali ke versi aplikasi sebelum perubahan itu, pakai juga salinannya.
-
-Untuk membuat cadangan saat aplikasi berjalan:
+Semua data ada di satu file, dibuat otomatis saat pertama dijalankan. Untuk mencadangkannya saat aplikasi berjalan:
 
 ```bash
 sqlite3 data/fins.db ".backup 'cadangan.db'"
 ```
 
-## Format CSV
-
-```csv
-tanggal,tipe,jumlah,dompet,dompet_tujuan,kategori,catatan
-2027-01-05,pengeluaran,25000,Tunai,,Makan & minum,Makan siang
-2027-01-06,transfer,500000,BCA,Tunai,,Ambil tunai
-```
-
-- Pemisah koma atau titik koma. Jumlah boleh `1500000`, `1.500.000`, `1.500.000,72`, atau `1500000.72` (maksimal 2 angka di belakang koma).
-- `tipe`: `pemasukan`, `pengeluaran`, atau `transfer`.
-- Nama dompet dan kategori harus sudah ada di aplikasi.
-- Maksimal 5.000 baris. Jika satu baris salah, tidak ada yang disimpan.
-- Teks berawalan `=`, `+`, `-`, atau `@` diekspor dengan awalan `'` agar tidak dijalankan sebagai rumus.
+Jumlah uang disimpan dalam sen (Rp1 = 100). Perubahan struktur database dijalankan otomatis saat aplikasi menyala, dan sebelumnya dibuat salinan `fins.db.sebelum-<nama>` di folder yang sama. Untuk kembali ke versi aplikasi sebelum perubahan itu, pakai juga salinannya.
 
 ## Notifikasi
 
@@ -93,7 +114,21 @@ Semua data keuangan bisa dibaca, dicatat, diubah, dan dihapus lewat MCP. Akun, p
 
 Token "Hanya baca" tidak mendapat alat untuk mencatat atau menghapus. Pakai HTTPS jika Hermes dan Fins tidak berada di mesin yang sama.
 
-## Pengujian
+## Format CSV
+
+```csv
+tanggal,tipe,jumlah,dompet,dompet_tujuan,kategori,catatan
+2027-01-05,pengeluaran,25000,Tunai,,Makan & minum,Makan siang
+2027-01-06,transfer,500000,BCA,Tunai,,Ambil tunai
+```
+
+- Pemisah koma atau titik koma. Jumlah boleh `1500000`, `1.500.000`, `1.500.000,72`, atau `1500000.72` (maksimal 2 angka di belakang koma).
+- `tipe`: `pemasukan`, `pengeluaran`, atau `transfer`.
+- Nama dompet dan kategori harus sudah ada di aplikasi.
+- Maksimal 5.000 baris. Jika satu baris salah, tidak ada yang disimpan.
+- Teks berawalan `=`, `+`, `-`, atau `@` diekspor dengan awalan `'` agar tidak dijalankan sebagai rumus.
+
+## Pengembangan
 
 ```bash
 npm run test:unit
@@ -101,12 +136,12 @@ npm run test:e2e
 npm run typecheck
 ```
 
-## Struktur
-
-- `app/`: tampilan
-- `public/`: ikon, manifest, dan service worker supaya aplikasi bisa dipasang
-- `server/services/`: logika bisnis, menerima `db` dan `userId`
-- `server/api/`: endpoint HTTP
-- `server/db/`: skema SQLite
-- `integrations/hermes/`: skill untuk Hermes Agent
-- `shared/`: validasi, tipe, serta format uang dan tanggal
+| Folder | Isi |
+| --- | --- |
+| `app/` | Tampilan |
+| `server/api/` | Endpoint HTTP |
+| `server/services/` | Logika bisnis, menerima `db` dan `userId` |
+| `server/db/` | Skema dan migrasi SQLite |
+| `shared/` | Validasi, tipe, serta format uang dan tanggal |
+| `public/` | Ikon, manifest, dan service worker |
+| `integrations/hermes/` | Skill untuk Hermes Agent |
