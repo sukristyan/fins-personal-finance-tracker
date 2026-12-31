@@ -1,12 +1,15 @@
-import type { User } from '#shared/types'
+import type { LockState, User } from '#shared/types'
 
 export const useUser = () => useState<User | null | undefined>('user', () => undefined)
 
 export async function loadUser() {
   const user = useUser()
   if (user.value !== undefined) return user.value
+  const lockRef = useLock()
   try {
-    user.value = await useRequestFetch()<User>('/api/auth/me')
+    const { lock, ...me } = await useRequestFetch()<User & { lock: LockState }>('/api/auth/me')
+    lockRef.value = lock
+    user.value = me
   } catch (e) {
     if ((e as { statusCode?: number }).statusCode !== 401) throw e
     user.value = null

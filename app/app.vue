@@ -2,6 +2,10 @@
 import font from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url'
 
 const { theme } = useTheme()
+const lock = useLock()
+// Dibuka dalam keadaan terkunci: halamannya baru dibuat setelah kuncinya terbuka, karena server menolak memberi datanya.
+const started = ref(lock.value !== 'locked')
+watch(lock, (now) => { if (now !== 'locked') started.value = true })
 // Warna bilah status di HP mengikuti topbar, termasuk saat tema dipilih sendiri.
 const bar = (system: 'light' | 'dark') => ({ light: '#ffffff', dark: '#1a1d1c' })[theme.value === 'system' ? system : theme.value]
 useHead({
@@ -16,5 +20,6 @@ else watch(theme, () => bars.forEach((m) => document.querySelector(`meta[name="t
 
 <template>
   <NuxtLoadingIndicator color="var(--c-brand)" />
-  <NuxtLayout><NuxtPage /></NuxtLayout>
+  <NuxtLayout v-if="started"><NuxtPage /></NuxtLayout>
+  <LazyLockScreen v-if="lock !== 'off'" />
 </template>

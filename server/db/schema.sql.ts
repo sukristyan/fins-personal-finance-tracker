@@ -19,6 +19,18 @@ CREATE TABLE IF NOT EXISTS sessions (
   ${owner},
   expires_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS passkeys (
+  credential_id TEXT PRIMARY KEY,
+  ${owner},
+  public_key BLOB NOT NULL,
+  counter INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS session_locks (
+  token_hash TEXT PRIMARY KEY REFERENCES sessions(token_hash) ON DELETE CASCADE,
+  credential_id TEXT NOT NULL REFERENCES passkeys(credential_id) ON DELETE CASCADE,
+  active_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS api_tokens (
   ${id}, ${owner},
   name TEXT NOT NULL,

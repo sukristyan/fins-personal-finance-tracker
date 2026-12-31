@@ -9,6 +9,7 @@ const month = formatMonth(todayJakarta().slice(0, 7))
 <template>
   <div>
     <PageHeader title="Dashboard" />
+    <FaceIdOffer />
     <DataState skeleton="dashboard" :status="status" :has-data="!!data" @retry="refresh()">
       <div v-if="data" class="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <section class="card p-5 lg:col-span-5">

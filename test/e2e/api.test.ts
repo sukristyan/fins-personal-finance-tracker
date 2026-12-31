@@ -9,6 +9,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { afterAll, expect, test } from 'vitest'
 import { todayJakarta } from '#shared/dates'
 import { version } from '../../package.json'
+import { softAuthenticator } from '../unit/authenticator'
 
 const dir = mkdtempSync(join(tmpdir(), 'fins-e2e-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -93,6 +94,7 @@ test.each([
   ['DELETE', '/api/goals/1/entries/1'], ['DELETE', '/api/debts/1/payments/1'], ['GET', '/api/dashboard'], ['GET', '/api/reports'], ['GET', '/api/export'], ['POST', '/api/import'],
   ['GET', '/api/auth/me'], ['GET', '/api/tokens'], ['POST', '/api/tokens'], ['DELETE', '/api/tokens/1'], ['POST', '/api/mcp'], ['PUT', '/api/auth/profile'], ['PUT', '/api/auth/password'],
   ['GET', '/api/auth/avatar'], ['PUT', '/api/auth/avatar'], ['DELETE', '/api/auth/avatar'],
+  ['PUT', '/api/auth/lock'], ['DELETE', '/api/auth/lock'], ['POST', '/api/auth/lock'], ...['options', 'unlock-options', 'unlock'].map((r) => ['POST', `/api/auth/lock/${r}`]), ['GET', '/api/shortcuts'], ['POST', '/api/shortcuts'],
   ['GET', '/api/notifications'], ...['channels', 'rules'].flatMap((r) => [['POST', `/api/notifications/${r}`], ['PUT', `/api/notifications/${r}/1`], ['DELETE', `/api/notifications/${r}/1`]]), ['POST', '/api/notifications/channels/1/test'],
 ])('%s %s needs a session', async (method, path) => {
   expect((await call('', method!, path!, method === 'GET' ? undefined : {})).status).toBe(401)
@@ -204,6 +206,64 @@ test('the app can be installed: manifest, icons, service worker and offline page
   }
   expect((await fetch('/sw.js')).headers.get('content-type')).toContain('javascript')
   expect((await fetch('/offline.html')).status).toBe(200)
+})
+
+test('settings live in the account menu only', async () => {
+  const { cookie } = await account('atur@x.id')
+  const html = (await call(cookie, 'GET', '/')).text
+  expect(html.match(/href="\/pengaturan"/g)).toHaveLength(1)
+  expect(html.match(/<nav aria-label="Menu utama".*?<\/nav>/s)![0]).not.toContain('Pengaturan')
+  expect(html).toMatch(/name="viewport" content="[^"]*maximum-scale=1, user-scalable=no/)
+})
+
+test('a locked phone gets no data until Face ID opens it, even after signing in again', async () => {
+  const { cookie, input } = await account('kunci@x.id')
+  await call(cookie, 'POST', '/api/transactions', { ...input, note: 'rahasia-dapur' })
+  const origin = new URL(url('/')).origin, phone = softAuthenticator(origin), from = { origin }
+  const { challenge, authenticatorSelection } = (await call(cookie, 'POST', '/api/auth/lock/options', {}, from)).json()
+  expect(authenticatorSelection).toMatchObject({ authenticatorAttachment: 'platform', userVerification: 'required' })
+  const on = await call(cookie, 'PUT', '/api/auth/lock', phone.create(challenge), from)
+  expect(on.status).toBe(200)
+  expect((await call(cookie, 'GET', '/api/transactions')).status).toBe(200)
+
+  expect((await call(cookie, 'POST', '/api/auth/lock', {}, from)).json()).toEqual({ lock: 'locked' })
+  for (const [method, path] of [['GET', '/api/transactions'], ['GET', '/api/export'], ['POST', '/api/tokens'], ['PUT', '/api/auth/password'], ['DELETE', '/api/auth/lock'], ['POST', '/api/auth/lock/options']]) {
+    expect((await call(cookie, method!, path!, method === 'GET' ? undefined : {})).status, path).toBe(423)
+  }
+  const page = await call(cookie, 'GET', '/transaksi')
+  expect(page.status).toBe(200)
+  expect(page.text).not.toContain('rahasia-dapur')
+  expect((await call(cookie, 'GET', '/api/auth/me')).json()).toMatchObject({ lock: 'locked' })
+
+  const again = (await call(cookie, 'POST', '/api/auth/lock/unlock-options', {}, from)).json()
+  expect(again.allowCredentials).toMatchObject([{ id: phone.id }])
+  expect((await call(cookie, 'POST', '/api/auth/lock/unlock', phone.get(again.challenge), from)).status).toBe(200)
+  expect((await call(cookie, 'GET', '/transaksi')).text).toContain('rahasia-dapur')
+
+  const device = on.headers.get('set-cookie')!.split(';')[0]!
+  expect(device).toMatch(/^fins_lock=/)
+  await call(cookie, 'POST', '/api/auth/logout')
+  const back = await call(device, 'POST', '/api/auth/login', { email: 'kunci@x.id', password: 'rahasia123' })
+  expect((await call(back.headers.get('set-cookie')!.split(';')[0]!, 'GET', '/api/auth/me')).json()).toMatchObject({ lock: 'on' })
+})
+
+test('an iPhone shortcut records and reads back in plain text, within its token\'s rights', async () => {
+  const { cookie } = await account('pintas@x.id')
+  const headers = async (canWrite: boolean) => ({ authorization: `Bearer ${(await call(cookie, 'POST', '/api/tokens', { name: 'Pintasan', canWrite })).json().token}` })
+  const write = await headers(true), read = await headers(false)
+  const added = await call('', 'POST', '/api/shortcuts', { jumlah: '25000', catatan: 'kopi' }, write)
+  expect(added.status).toBe(200)
+  expect(added.headers.get('content-type')).toContain('text/plain')
+  expect(added.text).toBe('Tercatat: pengeluaran Rp 25.000, Pengeluaran lain, kopi. Saldo Tunai -Rp 25.000.')
+  const form = await fetch('/api/shortcuts', { method: 'POST', headers: write, body: new URLSearchParams({ jumlah: '1000', tipe: 'pemasukan' }) })
+  expect(await form.text()).toContain('pemasukan Rp 1.000')
+  expect((await call('', 'GET', '/api/shortcuts', undefined, read)).text).toContain('Total saldo -Rp 24.000.')
+  expect((await call('', 'GET', '/api/shortcuts?isi=dompet', undefined, read)).text).toBe('Tunai')
+  const denied = await call('', 'POST', '/api/shortcuts', { jumlah: 1 }, read)
+  expect([denied.status, denied.text]).toEqual([403, 'Token ini hanya bisa membaca'])
+  const bad = await call('', 'POST', '/api/shortcuts', { jumlah: 'banyak' }, write)
+  expect([bad.status, bad.text]).toEqual([422, 'Jumlah tidak terbaca. Isi "jumlah" dengan angka rupiah, misalnya 25000.'])
+  expect((await call(cookie, 'GET', '/api/shortcuts')).status).toBe(401)
 })
 
 test('on small screens every page is reachable from exactly one place', async () => {

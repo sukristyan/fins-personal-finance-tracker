@@ -49,6 +49,8 @@ const { error: passwordError, busy: passwordBusy } = w
         <p v-if="passwordError" role="alert" class="text-sm text-danger">{{ passwordError }}</p>
         <button class="btn btn-primary self-start" :disabled="passwordBusy" :aria-busy="passwordBusy">Ganti password</button>
       </form>
+      <PhoneLock />
+      <PhoneShortcuts />
       <AgentAccess />
     </div>
   </div>

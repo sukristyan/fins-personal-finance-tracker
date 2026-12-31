@@ -13,6 +13,7 @@ import type { Db } from '../db'
 import { AppError, notFound, validate } from '../utils/errors'
 import { getBudget, listBudgets, removeBudget, upsertBudget } from './budgets'
 import { createCategory, listCategories, removeCategory, updateCategory } from './categories'
+import { pickByName as pick, sameName as same } from './common'
 import { exportCsv, importCsv } from './csv'
 import { addDebtPayment, createDebt, listDebtPayments, listDebts, removeDebt, removeDebtPayment, updateDebt } from './debts'
 import { addGoalEntry, createGoal, listGoalEntries, listGoals, removeGoal, removeGoalEntry, updateGoal } from './goals'
@@ -50,13 +51,6 @@ const txFields = {
   category: text('Nama kategori yang sesuai tipenya; wajib untuk income/expense').optional(),
   date: date.optional().describe('YYYY-MM-DD'),
   note: note.optional(),
-}
-
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
-function pick<T extends { id: number; name: string }>(what: string, items: T[], name: string): T {
-  const found = items.find((i) => same(i.name, name))
-  if (found) return found
-  throw new AppError(404, `${what} "${name}" tidak ditemukan. Pilihan: ${items.map((i) => i.name).join(', ') || '(belum ada)'}`)
 }
 
 const byId = <T extends { id: number }>(what: string, items: T[], wanted: number): T => {

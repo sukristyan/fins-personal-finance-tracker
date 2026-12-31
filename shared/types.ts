@@ -5,6 +5,8 @@ import type { ChannelType, ReminderKind } from './notifications'
 export type FlowType = 'income' | 'expense'
 export type TxType = FlowType | 'transfer'
 export interface User { id: number; name: string; email: string; avatar: string | null }
+/** off: tidak dipasang, on: terpasang dan sedang terbuka, locked: menunggu Face ID. */
+export type LockState = 'off' | 'on' | 'locked'
 export interface ApiToken { id: number; name: string; canWrite: boolean; createdAt: number; lastUsedAt: number | null }
 export interface Wallet { id: number; name: string; type: 'cash' | 'bank' | 'ewallet'; initialBalance: number; archived: boolean; balance: number }
 export interface Category { id: number; name: string; type: FlowType; color: string }

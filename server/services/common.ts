@@ -38,3 +38,10 @@ export function assertCategoryType(db: Db, userId: number, categoryId: number, t
   const c = db.prepare('SELECT type FROM categories WHERE id = ?').get(categoryId) as { type: string }
   if (c.type !== type) throw new AppError(422, 'Kategori tidak sesuai dengan tipe transaksi')
 }
+
+export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+export function pickByName<T extends { id: number; name: string }>(what: string, items: T[], name: string): T {
+  const found = items.find((i) => sameName(i.name, name))
+  if (found) return found
+  throw new AppError(404, `${what} "${name}" tidak ditemukan. Pilihan: ${items.map((i) => i.name).join(', ') || '(belum ada)'}`)
+}

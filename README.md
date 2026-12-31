@@ -25,6 +25,7 @@
 - **Notifikasi jatuh tempo:** lewat WhatsApp, Telegram, Slack, Discord, Google Chat, atau ntfy, dengan hari, jam, dan teks yang bebas.
 - **Laporan dan CSV:** grafik per bulan dan per kategori, impor, dan ekspor.
 - **Nyaman di HP:** bisa dipasang ke layar utama, tarik untuk memuat ulang, tema gelap, dan tombol untuk menyembunyikan nominal.
+- **Khusus iPhone:** kunci dengan Face ID, dan catat lewat Siri atau aplikasi Pintasan.
 - **Agen AI:** server MCP bawaan, supaya agen bisa membaca dan mencatat keuanganmu.
 - **Banyak akun:** data tiap pengguna terpisah.
 
@@ -36,7 +37,7 @@
 docker run -d --name fins --restart unless-stopped -p 127.0.0.1:4009:3000 -v fins-data:/app/data sukristyan/fins:latest
 ```
 
-Buka `http://localhost:4009`, lalu daftar. Image tersedia untuk `linux/amd64` dan `linux/arm64`, dengan tag tiap versi seperti `sukristyan/fins:v1.9.2`.
+Buka `http://localhost:4009`, lalu daftar. Image tersedia untuk `linux/amd64` dan `linux/arm64`, dengan tag tiap versi seperti `sukristyan/fins:v1.10.0`.
 
 Dengan Docker Compose, database disimpan di folder `data`:
 
@@ -94,6 +95,30 @@ Pengingat jatuh tempo diatur di halaman **Notifikasi**: utang, piutang, tagihan 
 | ntfy | Nama topik (satu per baris) |
 
 API key, token, dan webhook tersimpan di `data/fins.db` tanpa enkripsi karena harus bisa dipakai lagi untuk mengirim. Nilainya tidak pernah ditampilkan kembali di aplikasi maupun MCP. Jaga file database dan cadangannya.
+
+## iPhone
+
+**Kunci Face ID.** Aktifkan di **Pengaturan > Kunci Face ID**. Aplikasi terkunci lagi setelah ditinggal lebih dari 1 menit, dan selama terkunci server menolak memberi data ke sesi itu. Kalau Face ID gagal, iPhone menawarkan kode; pilihan terakhir adalah keluar dan masuk dengan password. Kuncinya adalah passkey, jadi butuh HTTPS dan Rantai Kunci iCloud.
+
+**Pintasan.** Buka **Pengaturan > Pintasan iPhone** untuk mendapatkan URL, token, dan langkahnya. Endpoint-nya `/api/shortcuts`, selalu menjawab dengan teks biasa:
+
+```bash
+curl https://ALAMAT-FINS/api/shortcuts -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"jumlah": 25000, "catatan": "Kopi"}'
+# Tercatat: pengeluaran Rp 25.000, Pengeluaran lain, Kopi. Saldo Tunai Rp 475.000.
+
+curl "https://ALAMAT-FINS/api/shortcuts?isi=saldo" -H "Authorization: Bearer $TOKEN"
+```
+
+| Kolom | Isi |
+| --- | --- |
+| `jumlah` | Wajib. Angka, atau teks seperti `25.000` dan `Rp25.000,50` |
+| `tipe` | `pengeluaran` (bawaan), `pemasukan`, atau `transfer` |
+| `dompet`, `ke` | Nama dompet; bawaannya dompet pertama. `ke` hanya untuk transfer |
+| `kategori` | Nama kategori; bawaannya "Pengeluaran lain" atau "Pemasukan lain" |
+| `catatan` | Bebas |
+
+`isi` untuk `GET`: `saldo`, `dompet`, `kategori`, atau `kategori-pemasukan` (satu nama per baris, untuk aksi Pilih dari Daftar).
 
 ## Agen AI (MCP)
 

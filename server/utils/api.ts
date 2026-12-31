@@ -3,6 +3,8 @@ import type { z } from 'zod'
 import type { User } from '#shared/types'
 import { useDb, type Db } from '../db'
 import { getSessionUser, SESSION_DAYS } from '../services/auth'
+import { lockState } from '../services/lock'
+import { getTokenUser } from '../services/tokens'
 import { AppError, validate } from './errors'
 
 const COOKIE = 'fins_session'
@@ -41,9 +43,28 @@ export const publicApi = <T>(fn: (event: H3Event, db: Db) => T | Promise<T>) =>
     }
   })
 
-export const userApi = <T>(fn: (event: H3Event, db: Db, user: User) => T | Promise<T>) =>
+export const userApi = <T>(fn: (event: H3Event, db: Db, user: User) => T | Promise<T>, { whileLocked = false } = {}) =>
   publicApi((event, db) => {
     const user = getSessionUser(db, sessionToken(event))
     if (!user) throw new AppError(401, 'Silakan masuk terlebih dahulu')
+    if (!whileLocked && lockState(db, sessionToken(event)) === 'locked') throw new AppError(423, 'Fins terkunci. Buka dengan Face ID.')
     return fn(event, db, user)
   })
+
+/** Untuk agen dan Pintasan, yang membawa token Bearer dan bukan cookie sesi. */
+export function tokenAccess(event: H3Event, db: Db) {
+  const token = /^Bearer (\S+)$/i.exec(getHeader(event, 'authorization') ?? '')?.[1]
+  const access = token ? getTokenUser(db, token) : null
+  if (access) return access
+  setHeader(event, 'WWW-Authenticate', 'Bearer')
+  throw new AppError(401, 'Token tidak valid atau sudah dicabut')
+}
+
+// HP yang pernah memasang kunci dikenali lagi setelah keluar, supaya kuncinya tidak perlu dipasang ulang.
+const LOCK_COOKIE = 'fins_lock'
+export const lockCookie = (event: H3Event) => getCookie(event, LOCK_COOKIE)
+export const setLockCookie = (event: H3Event, id: string) => setCookie(event, LOCK_COOKIE, id, { ...cookieOptions(event), maxAge: 400 * 86_400 })
+export const clearLockCookie = (event: H3Event) => deleteCookie(event, LOCK_COOKIE, cookieOptions(event))
+/** Alamat situs seperti yang dilihat browser. Header Origin sudah dicocokkan dengan host di middleware origin. */
+export const siteOrigin = (event: H3Event) =>
+  getHeader(event, 'origin') ?? getRequestURL(event, { xForwardedHost: true, xForwardedProto: true }).origin
