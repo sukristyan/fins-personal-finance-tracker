@@ -44,7 +44,7 @@ onNuxtReady(() => { preloadUrl('/api/wallets'); preloadUrl('/api/categories') })
     </aside>
 
     <div class="min-w-0">
-      <header class="sticky top-0 z-30 flex h-[calc(4rem+var(--top))] items-center justify-between border-b border-line bg-surface pt-(--top) pr-[max(1rem,var(--right))] pl-[max(1rem,var(--left))] md:pl-4 lg:px-8">
+      <header class="sticky top-0 z-30 touch-none flex h-[calc(4rem+var(--top))] items-center justify-between border-b border-line bg-surface pt-(--top) pr-[max(1rem,var(--right))] pl-[max(1rem,var(--left))] md:pl-4 lg:px-8">
         <NuxtLink to="/" class="flex items-center gap-2 text-lg font-bold md:hidden"><img src="/favicon.svg" alt="" class="size-7">Fins</NuxtLink>
         <button class="btn-icon -ml-3 max-lg:hidden" :aria-label="collapsed ? 'Buka sidebar' : 'Ciutkan sidebar'" :title="collapsed ? 'Buka sidebar' : 'Ciutkan sidebar'" @click="collapsed = !collapsed">
           <component :is="collapsed ? PanelLeftOpen : PanelLeftClose" class="size-4.5" />
@@ -54,7 +54,7 @@ onNuxtReady(() => { preloadUrl('/api/wallets'); preloadUrl('/api/categories') })
       <main class="mx-auto w-full max-w-5xl min-w-0 pt-6 pr-[max(1rem,var(--right))] pb-[calc(6rem+var(--bottom))] pl-[max(1rem,var(--left))] md:pb-12 md:pl-4 lg:px-8 lg:pt-8 [&>*]:animate-[rise_0.3s_var(--ease-out)]"><slot /></main>
     </div>
 
-    <nav aria-label="Menu bawah" class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface pr-(--right) pb-(--bottom) pl-(--left) md:hidden">
+    <nav aria-label="Menu bawah" class="fixed inset-x-0 bottom-0 z-40 touch-none grid grid-cols-5 border-t border-line bg-surface pr-(--right) pb-(--bottom) pl-(--left) md:hidden">
       <template v-for="(n, i) in bottom" :key="n.to">
         <button v-if="i === 2" class="tab font-bold text-ink!" @click="openTransaction()">
           <span class="-my-1 flex h-8 w-12 items-center justify-center rounded-full bg-brand text-brand-ink"><Plus class="size-5" /></span>Catat

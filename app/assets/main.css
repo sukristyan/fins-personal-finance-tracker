@@ -102,6 +102,14 @@
   h2 { @apply text-base font-semibold; }
   button, [type="button"], [type="submit"], select, summary { cursor: pointer; }
   button, a, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  /* Di layar sentuh halaman hanya bergerak naik turun, tanpa memantul. Trackpad tidak terpengaruh, jadi gestur "kembali" di laptop tetap ada. */
+  @media (pointer: coarse) {
+    html { overflow-x: hidden; overscroll-behavior: none; touch-action: pan-y pinch-zoom; }
+    button, summary, label, nav a, header a { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  }
+  /* Bagian yang bergulir sendiri tidak mewarisi aturan di atas. */
+  .overflow-y-auto { overflow-x: hidden; touch-action: pan-y pinch-zoom; }
+  .overflow-x-auto { overscroll-behavior-x: contain; }
   :focus-visible { outline: 2px solid var(--c-brand); outline-offset: 2px; }
 }
 
@@ -124,6 +132,8 @@
   .input {
     @apply min-h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-base text-ink transition-colors duration-150 placeholder:text-muted hover:border-muted/60 sm:text-sm;
   }
+  /* iOS memperbesar halaman saat kolom berhuruf di bawah 16px disentuh, lalu halamannya jadi bisa tergeser. */
+  @media (pointer: coarse) { .input { font-size: max(1rem, 1em); } }
   /* Garis fokus menempel di tepi kolom supaya tidak menimpa label di atasnya. */
   .input:focus-visible { @apply border-brand; outline-offset: -2px; }
   /* Safari iOS memaksa kolom tanggal bawaannya memakai box-sizing content-box, sehingga melebar menabrak kolom sebelahnya. */
@@ -160,27 +170,32 @@
   .link:hover { text-decoration-color: currentColor; }
 
   .modal {
-    @apply m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-surface text-ink;
+    @apply m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-lg flex-col overflow-hidden rounded-2xl bg-surface text-ink;
     opacity: 0; transform: translateY(0.75rem) scale(0.98);
     transition: opacity 0.2s, transform 0.2s var(--ease-out), overlay 0.2s allow-discrete, display 0.2s allow-discrete;
   }
-  .modal[open] { opacity: 1; transform: none; transition-duration: 0.28s; }
+  .modal[open] { display: flex; opacity: 1; transform: none; transition-duration: 0.28s; }
+  .modal-head { @apply relative flex shrink-0 touch-none items-center justify-between gap-4 py-3 pr-3 pl-5; }
+  .modal-body { @apply min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-5; touch-action: pan-y pinch-zoom; }
   .modal::backdrop { background: rgb(0 0 0 / 0.5); opacity: 0; transition: opacity 0.2s, overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
-  .modal[open]::backdrop { opacity: 1; }
+  .modal[open]::backdrop { opacity: calc(1 - var(--pulled, 0)); }
   @starting-style {
     .modal[open] { opacity: 0; transform: translateY(0.75rem) scale(0.98); }
     .modal[open]::backdrop { opacity: 0; }
   }
   /* Di layar kecil, dialog menjadi lembar dari bawah. */
   @media (width < 40rem) {
-    .modal { @apply mb-0 w-full max-w-none rounded-b-none pb-(--bottom); opacity: 1; transform: translateY(100%); }
-    .modal[open] { transform: none; }
+    .modal { @apply mb-0 w-full max-w-none rounded-b-none; opacity: 1; transform: translateY(100%); transition-duration: 0.3s; }
+    .modal[open] { transform: none; transition-duration: 0.35s; }
+    .modal-head { @apply pt-5; }
+    .modal-head::before { @apply absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-line; content: ""; }
+    .modal-body { padding-bottom: calc(1.25rem + var(--bottom)); }
     @starting-style { .modal[open] { opacity: 1; transform: translateY(100%); } }
   }
 
   /* Topbar selalu di tepi atas, jadi menunya cukup ditempel ke layar. */
   .menu {
-    @apply fixed top-[calc(var(--top)+4.25rem)] right-[max(1rem,var(--right))] bottom-auto left-auto m-0 max-h-[calc(100dvh-5rem)] w-64 overflow-y-auto rounded-xl border border-line bg-surface p-1.5 text-ink shadow-lg lg:right-8;
+    @apply fixed top-[calc(var(--top)+4.25rem)] right-[max(1rem,var(--right))] bottom-auto left-auto m-0 max-h-[calc(100dvh-5rem)] w-64 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-1.5 text-ink shadow-lg lg:right-8;
     transform-origin: top right; opacity: 0; transform: translateY(-0.25rem) scale(0.96);
     transition: opacity 0.15s, transform 0.15s var(--ease-out), overlay 0.15s allow-discrete, display 0.15s allow-discrete;
   }
