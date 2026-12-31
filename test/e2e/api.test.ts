@@ -253,3 +253,12 @@ test('hiding amounts removes every figure from every page, until they are shown 
     expect(await read(page, true)).toContain('aria-label="Tampilkan nominal"')
   }
 })
+
+test('every page carries the copyright notice and a link to the source', async () => {
+  const { cookie } = await account('hak@x.id')
+  for (const [page, session] of [['/', cookie], ['/dompet', cookie], ['/login', ''], ['/register', '']] as const) {
+    const footer = (await call(session, 'GET', page)).text.match(/<footer.*?<\/footer>/s)?.[0] ?? ''
+    expect(footer, page).toContain('Copyright © 2026. Galih Sukristyan Saputra')
+    expect(footer, page).toContain('href="https://github.com/sukristyan/fins-personal-finance-tracker"')
+  }
+})

@@ -51,7 +51,7 @@ onNuxtReady(() => { preloadUrl('/api/wallets'); preloadUrl('/api/categories') })
         </button>
         <div class="ml-auto flex items-center gap-1"><ThemeToggle /><UserMenu /></div>
       </header>
-      <main class="mx-auto w-full max-w-5xl min-w-0 pt-6 pr-[max(1rem,var(--right))] pb-[calc(6rem+var(--bottom))] pl-[max(1rem,var(--left))] md:pb-12 md:pl-4 lg:px-8 lg:pt-8 [&>*]:animate-[rise_0.3s_var(--ease-out)]"><slot /></main>
+      <main class="mx-auto w-full max-w-5xl min-w-0 pt-6 pr-[max(1rem,var(--right))] pb-[calc(6rem+var(--bottom))] pl-[max(1rem,var(--left))] md:pb-12 md:pl-4 lg:px-8 lg:pt-8 [&>*]:animate-[rise_0.3s_var(--ease-out)]"><slot /><AppFooter class="mt-10" /></main>
     </PullRefresh>
 
     <nav aria-label="Menu bawah" class="fixed inset-x-0 bottom-0 z-40 touch-none grid grid-cols-5 border-t border-line bg-surface pr-(--right) pb-(--bottom) pl-(--left) md:hidden">

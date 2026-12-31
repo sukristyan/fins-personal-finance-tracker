@@ -145,3 +145,7 @@ npm run typecheck
 | `shared/` | Validasi, tipe, serta format uang dan tanggal |
 | `public/` | Ikon, manifest, dan service worker |
 | `integrations/hermes/` | Skill untuk Hermes Agent |
+
+---
+
+<p align="center">Copyright &copy; 2026. Galih Sukristyan Saputra<br><a href="https://github.com/sukristyan/fins-personal-finance-tracker">github.com/sukristyan/fins-personal-finance-tracker</a></p>
