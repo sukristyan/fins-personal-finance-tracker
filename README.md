@@ -9,6 +9,7 @@
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-14564a">
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-14564a">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-14564a">
+  <a href="LICENSE"><img alt="Lisensi MIT" src="https://img.shields.io/badge/lisensi-MIT-14564a"></a>
 </p>
 
 ![Dashboard Fins di laptop](docs/screenshots/desktop.jpg)
@@ -182,6 +183,14 @@ GitHub Actions menjalankan semuanya di tiap perubahan `master` dan pull request,
 | `shared/` | Validasi, tipe, serta format uang dan tanggal |
 | `public/` | Ikon, manifest, dan service worker |
 | `integrations/hermes/` | Skill untuk Hermes Agent |
+
+## Kontribusi
+
+Baca [CONTRIBUTING.md](CONTRIBUTING.md) sebelum membuka issue atau pull request.
+
+## Lisensi
+
+[MIT](LICENSE).
 
 ---
 
